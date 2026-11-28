@@ -2,10 +2,10 @@
 # OMG_Remote
 #### Author: 0i41E
 #### Created on Pager Firmware: 2.1.0
-#### Requirements: O.MG Elite Device, Fireware Version v4.0-261109 min.
+#### Requirements: O.MG Elite Device, Firmware Version v4.0-261109 min.
 #### Version: 1.0
 
-**OMG_Remote** is a proof on conecept to interact with your OMG device over web sockets. It enables you to execute payloads which you have saved in the first three slots or to use self destruct.
+**OMG_Remote** is a proof of concept to interact with your OMG device over web sockets. It enables you to execute payloads which you have saved in the first three slots or to use self destruct.
 
 ## Preperation
 #### Setup
