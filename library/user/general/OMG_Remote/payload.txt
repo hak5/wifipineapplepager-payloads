@@ -1,0 +1,71 @@
+#!/bin/bash
+# Title: O.MG_Remote
+# Author: 0i41E
+# Description: a payload to interact with your O.MG device over web sockets. It enables you to execute payloads which you have saved in the first three slots or to use self destruct.
+# Version: 1.0
+
+command=$(LIST_PICKER "O.MG Remote" "Payload 1" "Payload 2" "Payload 3" "Connect" "Setup" "Self Destruct" "Exit") || exit 0
+case "${command}" in
+  "Payload 1")
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload1\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     LOG yellow "Press DOWN button to execute payload slot 1!"
+     WAIT_FOR_BUTTON_PRESS DOWN
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload1\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     ;;
+  "Payload 2")
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload2\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     LOG yellow "Press DOWN button to execute payload slot 2!"
+     WAIT_FOR_BUTTON_PRESS DOWN
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload2\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     ;;
+  "Payload 3")
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload3\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     LOG yellow "Press DOWN button to execute payload slot 3!"
+     WAIT_FOR_BUTTON_PRESS DOWN
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload3\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     ;;
+  "Connect")	
+     OMG_AP=$(TEXT_PICKER "O.MG AP SSID" "O.MG") || exit 0
+     OMG_PASSPHRASE=$(TEXT_PICKER "Passphrase" "12345678") || exit 0
+
+     LOG "Setting $OMG_AP as wlan0cli"
+     WIFI_CONNECT wlan0cli $OMG_AP psk2 $OMG_PASSPHRASE ANY
+     sleep -s 5
+     LOG green "Test connection via SVStatus on button press!"
+     WAIT_FOR_BUTTON_PRESS ANY
+     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"SVStatus\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
+     LOG "$Response"
+     ;;
+  "Setup")
+     LOG "Verifying internet connectivity..."
+     if ! ping -c 1 -W 3 hak5.org >/dev/null 2>&1; then
+	LOG red "Setup failed! - No internet!"
+        ERROR_DIALOG "Setup requires internet connection!"; exit 0
+     fi
+     LOG "Running opkg update..."
+     opkg update
+     LOG "Installing python3 dependencies..."
+     opkg install python3-light || {
+	ERROR_DIALOG "python3-Light installation failed!"; exit 0
+     }
+
+     opkg install python3-websockets || {
+	ERROR_DIALOG "python3-websockets installation failed!"; exit 0
+     }
+     ;;
+  "Self Destruct")
+     ERROR_DIALOG "Self Destruct was not enabled within payload!"; exit 0
+     Please visit https://github.com/O-MG/O.MG-Firmware/wiki/WebSocket-API#cd-self-destruct and insert the Self Destruct-Command yourself. This was implemented for safety reasons!
+     LOG red "This action will incapacitate your O.MG device"
+     WAIT_FOR_BUTTON_PRESS ANY
+     # Implement Self Destruct here - see python method above
+     ;;
+  *)
+     exit 0
+esac
