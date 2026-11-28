@@ -2,7 +2,7 @@
 # Title: O.MG_Remote
 # Author: 0i41E
 # Description: a payload to interact with your O.MG device over web sockets. It enables you to execute payloads which you have saved in the first three slots or to use self destruct.
-# Version: 1.0
+# Version: 1.1
 
 # Sending web socket command via python
 OMG_WS() {
