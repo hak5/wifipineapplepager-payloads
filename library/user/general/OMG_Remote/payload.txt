@@ -4,43 +4,70 @@
 # Description: a payload to interact with your O.MG device over web sockets. It enables you to execute payloads which you have saved in the first three slots or to use self destruct.
 # Version: 1.0
 
+# Sending web socket command via python
+OMG_WS() {
+    local Command="$1"
+
+    local Response
+    Response=$(python3 -c '
+import asyncio
+import websockets
+import sys
+
+command = sys.argv[1]
+
+async def main():
+    try:
+        async with websockets.connect(
+            "ws://192.168.4.1:80/d/ws/issue",
+            open_timeout=5
+        ) as ws:
+            await ws.send(command)
+            print((await ws.recv()).decode())
+
+    except Exception as e:
+        print(str(e))
+
+asyncio.run(main())
+' "$Command" 2>/dev/null)
+
+    LOG "$Response"
+}
+
+
 command=$(LIST_PICKER "O.MG Remote" "Payload 1" "Payload 2" "Payload 3" "Connect" "Setup" "Self Destruct" "Exit") || exit 0
 case "${command}" in
   "Payload 1")
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload1\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     # Display payload info
+     OMG_WS "PLRead	payload1"
      LOG yellow "Press DOWN button to execute payload slot 1!"
      WAIT_FOR_BUTTON_PRESS DOWN
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload1\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     # Execute payload
+     OMG_WS "PLRun	payload1"
      ;;
   "Payload 2")
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload2\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     OMG_WS "PLRead	payload2"
      LOG yellow "Press DOWN button to execute payload slot 2!"
      WAIT_FOR_BUTTON_PRESS DOWN
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload2\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     OMG_WS "PLRun	payload2"
      ;;
   "Payload 3")
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRead\\tpayload3\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     OMG_WS "PLRead	payload3"
      LOG yellow "Press DOWN button to execute payload slot 3!"
      WAIT_FOR_BUTTON_PRESS DOWN
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"PLRun\\tpayload3\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     OMG_WS "PLRun	payload3"
      ;;
   "Connect")	
      OMG_AP=$(TEXT_PICKER "O.MG AP SSID" "O.MG") || exit 0
      OMG_PASSPHRASE=$(TEXT_PICKER "Passphrase" "12345678") || exit 0
 
      LOG "Setting $OMG_AP as wlan0cli"
+     # It may take a while to actually connect
      WIFI_CONNECT wlan0cli $OMG_AP psk2 $OMG_PASSPHRASE ANY
      sleep -s 5
      LOG green "Test connection via SVStatus on button press!"
      WAIT_FOR_BUTTON_PRESS ANY
-     Response=$(python3 -c 'import asyncio,websockets; exec("async def m():\n try:\n  async with websockets.connect(\"ws://192.168.4.1:80/d/ws/issue\",open_timeout=5) as w:\n   await w.send(\"SVStatus\")\n   print((await w.recv()).decode())\n except Exception as e:\n  print(str(e))"); asyncio.run(m())' 2>/dev/null)
-     LOG "$Response"
+     OMG_WS "SVStatus"
      ;;
   "Setup")
      LOG "Verifying internet connectivity..."
@@ -52,11 +79,11 @@ case "${command}" in
      opkg update
      LOG "Installing python3 dependencies..."
      opkg install python3-light || {
-	ERROR_DIALOG "python3-Light installation failed!"; exit 0
+        ERROR_DIALOG "python3-Light installation failed!"; exit 0
      }
 
      opkg install python3-websockets || {
-	ERROR_DIALOG "python3-websockets installation failed!"; exit 0
+        ERROR_DIALOG "python3-websockets installation failed!"; exit 0
      }
      ;;
   "Self Destruct")
