@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: Wi-Fi, Bluetooth and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.2
+# Version: 1.1.3
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -95,6 +95,12 @@ cleanup() {
     fi
     rm -rf "$LOCK"
 }
+
+if [ "$1" = "probe" ]; then
+    find_python && exec "$PYTHON_BIN" -m qmpager --probe
+    echo "Python 3 is not installed yet. Open Quartermaster on the Pager once first."
+    exit 1
+fi
 
 if ! mkdir "$LOCK" 2>/dev/null; then
     OLD=$(cat "$LOCK/pid" 2>/dev/null)

@@ -29,9 +29,10 @@ def pager_cards(cards):
     from . import listen
     here = listen.present()
     radio = {"tag": "WIFI", "color": GREEN if here else AMBER, "title": listen.LABEL, "bands": ["2.4", "5", "6"],
-             "detail": "Wardrives read every frame it hears. PineAP keeps its channels." if here else
-             "wlan1mon is not up. Turn on PineAP or Recon, then open Quartermaster again."}
-    kept = [card for card in cards if card.get("title") != "No Wi-Fi adapter found"]
+             "detail": "Wardrives and Recon hear every frame on 2.4, 5 and 6 GHz." if here else
+             "wlan1mon is not there yet. A wardrive brings it up."}
+    kept = [card for card in cards if card.get("title") != "No Wi-Fi adapter found"
+            and not str(card.get("title", "")).startswith(listen.INTERFACE + "  ")]
     return [radio] + kept
 
 

@@ -140,7 +140,9 @@ def main(argv=None):
 
     gps_ports = lambda: hardware.gps_candidates(cardputer=False)  # noqa: E731
     if args.probe:
-        print("monitor  %s  %s" % (listen.INTERFACE, "found" if listen.present() else "missing"))
+        print("monitor  %s  %s" % (listen.INTERFACE, listen.wake() or "up"))
+        print("pineap   %s" % ("hopping" if listen.Hopper().pineap_hops() else "not hopping"))
+        print("frames   %d in 3 s" % listen.count_frames())
         for adapter in hardware.wifi_adapters():
             print("wifi  %(interface)s  %(label)s  bands=%(bands)s  usb=%(usb_id)s" % adapter)
         for port in gps_ports():
@@ -174,8 +176,14 @@ def main(argv=None):
         cleanup.callback(stopped.set)
         cap = usblora.UsbLora(ports=lambda: hardware.all_serial_ports(cardputer=False))
         cleanup.callback(cap.stop)
+
+        class PagerHardware(HardwareWatch):
+            def refresh(self):
+                super().refresh()
+                if listen.present() and not any(a.get("pager") for a in self.adapters):
+                    self.adapters = [listen.adapter()] + list(self.adapters)
         app = App(display, keyboard, gps, cfg, root=DEFAULT_ROOT, splash=not args.no_splash,
-                  hw=HardwareWatch(gps_ports=gps_ports), cap=cap,
+                  hw=PagerHardware(gps_ports=gps_ports), cap=cap,
                   updates=updates.check_pager)
         app.square = wide.WideUI()
         app.biscuit = biscuit.BiscuitLink()

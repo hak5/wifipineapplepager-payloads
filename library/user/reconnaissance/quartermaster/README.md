@@ -8,8 +8,10 @@ and controls made for the D-pad and the two buttons.
 
 ## What it does
 
-- **Wi-Fi wardriving** from the Pager's own monitor radio (PineAP's `wlan1mon`) on 2.4, 5 and 6 GHz. Quartermaster
-  only listens: PineAP keeps its channel hopping and keeps running.
+- **Wi-Fi wardriving** from the Pager's own monitor radio (PineAP's `wlan1mon`) on 2.4, 5 and 6 GHz. It only
+  listens. While PineAP hops, PineAP keeps its channels. When PineAP is off or stays on one channel, Quartermaster
+  brings the radio up and hops it itself: 2.4 GHz channels 1, 6 and 11 every round, then the rest of 2.4 and 5 GHz
+  and the 15 main 6 GHz channels in turn.
 - **Bluetooth LE wardriving** from the Pager's Bluetooth radio. It only listens and never connects or pairs.
 - **LoRa mesh nodes** (Meshtastic and MeshCore) and LoRaWAN, from a USB LoRa radio that is found by itself:
   - MeshToad, MeshStick, the Glytch Mesh Mod, RAK19714, uMesh and other CH341 sticks (USB `1a86:5512`). A free stick
@@ -99,6 +101,8 @@ While node mode runs:
 | --- | --- |
 | `/root/loot/quartermaster/` | Logs, settings, keys and `errors.log` |
 | `/tmp/quartermaster.log` | What the last start printed |
+
+To check the radios from a terminal, run `bash /root/payloads/user/reconnaissance/quartermaster/payload.sh probe`.
 
 ## Good to know
 
