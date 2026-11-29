@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.9
+# Version: 1.1.10
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -102,6 +102,11 @@ cleanup() {
     step "cleanup"
     if [ -n "$QM_PID" ]; then
         kill "$QM_PID" 2>/dev/null
+        for _ in 1 2 3 4 5; do
+            kill -0 "$QM_PID" 2>/dev/null || break
+            sleep 1
+        done
+        kill -9 "$QM_PID" 2>/dev/null
         wait "$QM_PID" 2>/dev/null
     fi
     if [ -f "$BISCUIT_RADIO" ]; then
@@ -170,13 +175,28 @@ fi
 
 mkdir -p "$QUARTERMASTER_HOME"
 : >"$QUARTERMASTER_HOME/after-exit.log" 2>/dev/null
+: >"$QUARTERMASTER_HOME/exit.log" 2>/dev/null
 offer_rtl_sdr
 UI_TAKEOVER >/dev/null 2>&1 || { ERROR_DIALOG "Could not take over the Pager screen."; exit 1; }
 DISPLAY_SET=1
 "$PYTHON_BIN" -m qmpager >"$LOG_FILE" 2>&1 &
 QM_PID=$!
+closed=0
+while kill -0 "$QM_PID" 2>/dev/null; do
+    sleep 1
+    if grep -q "all closed" "$QUARTERMASTER_HOME/exit.log" 2>/dev/null; then
+        closed=$((closed + 1))
+        if [ "$closed" -ge 5 ]; then
+            step "forced quit"
+            kill -9 "$QM_PID" 2>/dev/null
+            break
+        fi
+    fi
+done
 wait "$QM_PID"
 STATUS=$?
+[ "$closed" -ge 5 ] && STATUS=0
+step "python ended $STATUS"
 QM_PID=""
 cleanup
 trap - EXIT

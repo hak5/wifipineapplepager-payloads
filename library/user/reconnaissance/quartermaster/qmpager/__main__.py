@@ -275,5 +275,23 @@ def main(argv=None):
     return 0
 
 
+def finish(code):
+    left = [t.name for t in threading.enumerate() if t is not threading.main_thread()]
+    trace("exit %s%s" % (code, (" with " + ", ".join(left)) if left else ""))
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    finally:
+        os._exit(code if isinstance(code, int) else 1)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        result = main()
+    except SystemExit as stop:
+        result = stop.code if isinstance(stop.code, int) else 0
+    except BaseException:
+        import traceback
+        traceback.print_exc()
+        result = 1
+    finish(result)
