@@ -9,8 +9,10 @@ from contextlib import ExitStack
 import os
 from pathlib import Path
 import signal
+import subprocess
 import sys
 import threading
+import time
 
 LOOT = Path(os.environ.get("QUARTERMASTER_HOME", "/root/loot/quartermaster"))
 BUILT_IN = ("wlan0", "wlan1")
@@ -52,7 +54,19 @@ def install():
     phys = built_in_phys()
     every = hardware.wifi_adapters
 
+    known = {}
+
+    def phy_info(argv, **kwargs):
+        key = tuple(argv)
+        if key[:2] == ("iw", "phy") and key in known:
+            return known[key]
+        done = subprocess.run(argv, **kwargs)
+        if key[:2] == ("iw", "phy") and done.returncode == 0:
+            known[key] = done
+        return done
+
     def usb_adapters(*args, **kwargs):
+        kwargs.setdefault("runner", phy_info)
         return [a for a in every(*args, **kwargs) if a.get("phy") not in phys and a.get("type") != "803"]
     hardware.wifi_adapters = usb_adapters
 
@@ -86,6 +100,12 @@ def install():
     engine.Wardrive._lora_plan = lora_plan
     screens.Hardware.lora_card = staticmethod(lora_card)
     screens.Splash.refresh = 0.1
+    screens.Wardrive.refresh = 1.0
+    from quartermaster.ui import recon_screens
+    for screen in vars(recon_screens).values():
+        if isinstance(screen, type) and screen.__module__ == recon_screens.__name__ and \
+                getattr(screen, "refresh", 1.0) < 0.5:
+            screen.refresh = 0.5
     from . import biscuit_screen, sky_tile
     biscuit_screen.install()
     sky_tile.install()
@@ -143,6 +163,24 @@ def main(argv=None):
         print("monitor  %s  %s" % (listen.INTERFACE, listen.wake() or "up"))
         print("pineap   %s" % ("hopping" if listen.Hopper().pineap_hops() else "not hopping"))
         print("frames   %d in 3 s" % listen.count_frames())
+        print("bt chip  %s" % os.path.realpath("/sys/class/bluetooth/hci0/device"))
+        print("wifi chip %s" % os.path.realpath("/sys/class/net/%s/device" % listen.INTERFACE))
+        from . import hci
+        quiet = threading.Event()
+        for label, hop in (("still", False), ("hopping", True)):
+            hopper = listen.Hopper()
+            if hop:
+                threading.Thread(target=hopper.hop, args=(quiet,), daemon=True).start()
+            try:
+                scanner = hci.HciBleScanner()
+                scanner.scan()
+                time.sleep(4)
+                print("ble %-8s %d devices in 4 s" % (label, len(scanner.scan())))
+                scanner.close()
+            except Exception as exc:
+                print("ble %-8s %s" % (label, exc))
+            quiet.set()
+            time.sleep(0.5)
         for adapter in hardware.wifi_adapters():
             print("wifi  %(interface)s  %(label)s  bands=%(bands)s  usb=%(usb_id)s" % adapter)
         for port in gps_ports():

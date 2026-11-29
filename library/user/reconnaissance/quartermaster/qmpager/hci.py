@@ -18,6 +18,7 @@ LE_ADVERTISING_REPORT, LE_EXTENDED_REPORT = 0x02, 0x0D
 SET_SCAN_PARAMETERS, SET_SCAN_ENABLE = 0x200B, 0x200C
 BASE_UUID = "-0000-1000-8000-00805f9b34fb"
 KEEP = 512
+RESTART = b"\x01\x01"
 
 
 def uuid16(value):
@@ -112,7 +113,7 @@ class HciBleScanner:
         self.opener = opener
         self.sock = None
         self.started = False
-        self.seen = {}
+        self.seen, self.heard = {}, {}
 
     def open(self):
         try:
@@ -131,7 +132,7 @@ class HciBleScanner:
         try:
             sock.send(command(SET_SCAN_ENABLE, b"\x00\x00"))
             sock.send(command(SET_SCAN_PARAMETERS, struct.pack("<BHHBB", 1, 0x0030, 0x0030, 0, 0)))
-            sock.send(command(SET_SCAN_ENABLE, b"\x01\x00"))
+            sock.send(command(SET_SCAN_ENABLE, RESTART))
         except OSError as exc:
             sock.close()
             raise ScanUnavailable("Bluetooth refused the scan: %s" % exc) from exc
@@ -155,6 +156,11 @@ class HciBleScanner:
                     continue
                 key = address_text(address)
                 record = self.seen.get(key)
+                data = bytes(data)
+                if record is not None and self.heard.get(key) == data:
+                    record["rssi"] = max(record["rssi"], rssi)
+                    continue
+                self.heard[key] = data
                 ad = parse_ad(data)
                 if record is None:
                     record = self.seen[key] = {"address": key, "address_type": address_type & 1, "name": "",
@@ -173,7 +179,12 @@ class HciBleScanner:
         if not self.started:
             self.open()
         self.read()
-        seen, self.seen = list(self.seen.values()), {}
+        seen, self.seen, self.heard = list(self.seen.values()), {}, {}
+        try:
+            self.sock.send(command(SET_SCAN_ENABLE, b"\x00\x00"))
+            self.sock.send(command(SET_SCAN_ENABLE, RESTART))
+        except OSError:
+            pass
         return seen[-KEEP:]
 
     def close(self):

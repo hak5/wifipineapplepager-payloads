@@ -43,14 +43,16 @@ OUIS = sorted(monitor.FLOCK_OUIS)
 
 
 def program(ouis=OUIS):
-    """Kernel filter: every management frame, and data frames only when an address is one of the Flock prefixes.
+    """Kernel filter: beacons, probe responses, deauthentications and disassociations, and any other management or
+    data frame only when an address is one of the Flock prefixes.
 
-    Data frames are most of what a busy monitor radio hears and the frame reader only looks at them for those
-    prefixes, so the rest are dropped before they reach Python. A radiotap header of 256 bytes or more is passed on
+    The frame reader looks at nothing else, so the rest are dropped before they reach Python. A radiotap header of 256 bytes or more is passed on
     for the reader to judge."""
-    head = [(LD_B_ABS, 3), (JEQ_K, 0, "go", "keep"), ("go",), (LD_B_ABS, 2), (TAX, 0), (LD_B_IND, 0), (AND_K, 0x0C),
-            (JEQ_K, 0x00, "keep", "data?"), ("data?",), (JEQ_K, 0x08, "addr2", "drop"), ("addr2",)]
-    for at in (10, 4):
+    head = [(LD_B_ABS, 3), (JEQ_K, 0, "go", "keep"), ("go",), (LD_B_ABS, 2), (TAX, 0), (LD_B_IND, 0),
+            (JEQ_K, 0x80, "keep", None), (JEQ_K, 0x50, "keep", None), (JEQ_K, 0xC0, "keep", None),
+            (JEQ_K, 0xA0, "keep", None), (AND_K, 0x0C), (JEQ_K, 0x04, "drop", None), (JEQ_K, 0x0C, "drop", "addr2"),
+            ("addr2",)]
+    for at in (10, 4, 16):
         head.append((LD_W_IND, at))
         head.append((AND_K, 0xFFFFFF00))
         for oui in ouis:
