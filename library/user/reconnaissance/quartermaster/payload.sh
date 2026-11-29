@@ -1,8 +1,8 @@
 #!/bin/bash
 # Title: Quartermaster
 # Author: Valleytech Solutions
-# Description: Wi-Fi, Bluetooth and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.5
+# Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
+# Version: 1.1.6
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.

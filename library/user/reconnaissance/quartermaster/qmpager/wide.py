@@ -13,6 +13,7 @@ from quartermaster.ui import icons, recon_screens, screens
 from quartermaster.ui.gfx import (AMBER, BG, CYAN, FOOTER_H, GOLD, GOLD_INK, GREEN, H, LINE, MUTED, RED,
                                   STATUS_H, SURFACE, SURFACE_2, TEXT, VIOLET, W, Canvas, clock, font)
 from quartermaster.ui.keys import Key
+from quartermaster.tracker import WIFI
 from quartermaster.ui.square import SquareUI
 
 from . import PAGER_VERSION, biscuit, biscuit_screen
@@ -220,36 +221,38 @@ class WideUI(SquareUI):
             self.paragraph(c, detail, y + 44, TEXT, face=self.body, x0=24, x1=WIDTH - 20)
             self.paragraph(c, hint, y + 68, MUTED, face=self.small, x0=24, x1=WIDTH - 20)
             return
-        watch = app.drive.watch
-        alerts = len(watch.alerts) if watch is not None else None
-        fourth = ("Alerts", alerts, RED) if alerts is not None else ("Rows", s["rows"], GREEN)
-        mesh = s.get("mesh")
-        tiles = [("Wi-Fi", s["wifi"], GOLD), ("Bluetooth", s["ble"], CYAN),
-                 ("Mesh", mesh, VIOLET) if mesh is not None else ("Rows", s["rows"], GREEN), fourth]
-        if fourth[0] == "Rows" and tiles[2][0] == "Rows":
-            tiles[3] = ("Aircraft", s.get("aircraft") or 0, VIOLET) if s.get("aircraft") is not None else \
-                ("Radios", len(s["adapters"]), MUTED)
+        bands = dict(app.drive.tracker.bands)
+        total = sum(bands.values())
         half = 252
-        tw, th = (half - 14) // 2, (BOTTOM - TOP - 12) // 2
-        for i, (label, value, color) in enumerate(tiles):
-            x, y = 6 + i % 2 * (tw + 4), TOP + 4 + i // 2 * (th + 4)
-            self.counter(c, (x, y, x + tw, y + th), label, value or 0, color)
+        box = (6, TOP + 4, half - 8, BOTTOM - 4)
+        c.rect(box, fill=SURFACE, radius=8)
+        c.rect((box[0], box[1], box[0] + 3, box[3]), fill=GOLD, radius=1)
+        c.text((box[0] + 12, box[1] + 6), "Wi-Fi networks", self.small, MUTED)
+        text = format(total, ",")
+        face = self.big if c.text_width(text, self.big) < box[2] - box[0] - 24 else font("display", 24)
+        c.text((box[0] + 12, box[1] + 22), text, face, GOLD)
+        y = box[1] + 72
+        step = (box[3] - y - 4) // 3
+        for band, color in (("2.4", CYAN), ("5", GREEN), ("6", VIOLET)):
+            c.rect((box[0] + 12, y + 3, box[0] + 16, y + step - 5), fill=color, radius=1)
+            c.text((box[0] + 24, y), band + " GHz", self.body, TEXT)
+            c.text_right(box[2] - 12, y, format(bands.get(band, 0), ","), self.bold, color)
+            y += step
         x0 = half
         warning = screen.warning(app, s)
         y = TOP + 4
         if warning:
             y = self.paragraph(c, warning[0], y, warning[1], face=self.small, x0=x0, x1=WIDTH - 8) + 2
-        label = screen.LABEL[screen.filter]
-        c.text((x0, y), "Live · " + label, self.small, GOLD)
-        c.text_right(WIDTH - 8, y, format(s["rows"], ",") + " rows", self.small, MUTED)
+        c.text((x0, y), "Latest", self.small, GOLD)
         y += self.small.size + 6
         limit = max(0, (BOTTOM - y) // 20)
-        for device in app.drive.tracker.recent(limit, screen.KINDS[screen.filter]):
+        for device in app.drive.tracker.recent(limit, (WIFI,)):
             rssi = getattr(device, "best_rssi", None) or getattr(device, "rssi", None)
             name = device.name or device.mac
-            if rssi is not None:
-                c.text_right(WIDTH - 8, y + 1, "%d" % rssi, self.small, MUTED)
-            c.text((x0, y), name, self.body, TEXT, width=WIDTH - x0 - 44)
+            right = ("%sG  %d" % (device.band, rssi)) if rssi is not None else device.band + "G"
+            width = c.text_width(right, self.small)
+            c.text_right(WIDTH - 8, y + 1, right, self.small, MUTED)
+            c.text((x0, y), name, self.body, TEXT, width=WIDTH - x0 - width - 14)
             y += 20
 
     def confirm(self, c, screen):

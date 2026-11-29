@@ -1,6 +1,6 @@
 # Quartermaster for the WiFi Pineapple Pager
 
-Wardrive Wi-Fi, Bluetooth and LoRa mesh nodes from the Pager, with WiGLE logs, uploads, Drive Alerts and Recon.
+Wardrive Wi-Fi on 2.4, 5 and 6 GHz and LoRa mesh nodes from the Pager, with WiGLE logs, uploads, Drive Alerts and Recon.
 It is the same Quartermaster that runs on the M5Stack CardputerZero, with screens drawn for the Pager's wide display
 and controls made for the D-pad and the two buttons.
 
@@ -12,7 +12,8 @@ and controls made for the D-pad and the two buttons.
   listens. While PineAP hops, PineAP keeps its channels. When PineAP is off or stays on one channel, Quartermaster
   brings the radio up and hops it itself: 2.4 GHz channels 1, 6 and 11 every round, then the rest of 2.4 and 5 GHz
   and the 15 main 6 GHz channels in turn.
-- **Bluetooth LE wardriving** from the Pager's Bluetooth radio. It only listens and never connects or pairs.
+- **Wi-Fi only on the wardrive screen**: one square with the total and the 2.4, 5 and 6 GHz counts, and the latest
+  networks beside it. Bluetooth wardriving is off on the Pager, so its radio never gets in the way of Wi-Fi.
 - **LoRa mesh nodes** (Meshtastic and MeshCore) and LoRaWAN, from a USB LoRa radio that is found by itself:
   - MeshToad, MeshStick, the Glytch Mesh Mod, RAK19714, uMesh and other CH341 sticks (USB `1a86:5512`). A free stick
     is driven directly and listens on Meshtastic, MeshCore and LoRaWAN in turn.

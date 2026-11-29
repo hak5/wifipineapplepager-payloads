@@ -34,6 +34,9 @@ def built_in_phys(sys_net="/sys/class/net"):
     return phys
 
 
+PAGER_HIDDEN = ("ble", "live_list")
+
+
 def install():
     """Put the Pager's parts in place. Must run before any other part of Quartermaster is imported."""
     os.environ.setdefault("QUARTERMASTER_HOME", str(LOOT))
@@ -41,6 +44,11 @@ def install():
     from . import aes, ed25519, hci, listen, sound
     wigle.DISPLAY_SIZES["pager"] = "480x222"
     from .awake import SETTING
+    config.DEFAULTS["ble"] = False
+    for name in PAGER_HIDDEN:
+        config.SETTINGS[:] = [entry for entry in config.SETTINGS if entry[0] != name]
+        for _, entries in config.SECTIONS:
+            entries[:] = [entry for entry in entries if entry[0] != name]
     if SETTING not in config.SETTINGS:
         dict(config.SECTIONS)["SCREEN"].append(SETTING)
         config.SETTINGS.append(SETTING)
@@ -67,7 +75,8 @@ def install():
 
     def usb_adapters(*args, **kwargs):
         kwargs.setdefault("runner", phy_info)
-        return [a for a in every(*args, **kwargs) if a.get("phy") not in phys and a.get("type") != "803"]
+        found = [a for a in every(*args, **kwargs) if a.get("phy") not in phys and a.get("type") != "803"]
+        return ([listen.adapter()] if listen.present() else []) + found
     hardware.wifi_adapters = usb_adapters
 
     found_ports = hardware.gps_candidates
@@ -195,6 +204,7 @@ def main(argv=None):
     faults.path = DEFAULT_ROOT / "errors.log"
     cfg = config.load()
     cfg.setdefault("country_set", True)
+    cfg["ble"], cfg["live_list"] = False, "wifi"
     lights = Lights()
     with ExitStack() as cleanup:
         try:
@@ -216,14 +226,8 @@ def main(argv=None):
         cleanup.callback(stopped.set)
         cap = usblora.UsbLora(ports=lambda: hardware.all_serial_ports(cardputer=False))
         cleanup.callback(cap.stop)
-
-        class PagerHardware(HardwareWatch):
-            def refresh(self):
-                super().refresh()
-                if listen.present() and not any(a.get("pager") for a in self.adapters):
-                    self.adapters = [listen.adapter()] + list(self.adapters)
         app = App(display, keyboard, gps, cfg, root=DEFAULT_ROOT, splash=not args.no_splash,
-                  hw=PagerHardware(gps_ports=gps_ports), cap=cap,
+                  hw=HardwareWatch(gps_ports=gps_ports), cap=cap,
                   updates=updates.check_pager)
         app.square = wide.WideUI()
         app.biscuit = biscuit.BiscuitLink()
