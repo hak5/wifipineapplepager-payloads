@@ -54,6 +54,16 @@ class PagerDisplay(FramebufferDisplay):
         self.portrait = self.width < self.height
         self.width, self.height = WIDTH, HEIGHT
         self._last = self._shown = None
+        self.found = self.snapshot()
+
+    def snapshot(self):
+        """What the Pager's own screen showed when it handed the panel over, to put back on close: the Pager
+        redraws only what it changes, so anything else left on the panel would stay there."""
+        size = self.stride * self.panel[1]
+        try:
+            return os.pread(self.fd, size, 0)
+        except (OSError, AttributeError):
+            return None
 
     def frame(self, img):
         if img.size != (WIDTH, HEIGHT):
@@ -95,7 +105,12 @@ class PagerDisplay(FramebufferDisplay):
 
     def close(self):
         try:
-            self.write(bytes(self.panel[0] * self.panel[1] * 2))
+            found = self.found
+            if found and len(found) == self.stride * self.panel[1]:
+                os.lseek(self.fd, 0, os.SEEK_SET)
+                view = memoryview(found)
+                while view:
+                    view = view[os.write(self.fd, view):]
             self.map.close()
         finally:
             os.close(self.fd)

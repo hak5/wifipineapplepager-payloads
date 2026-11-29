@@ -9,9 +9,9 @@ and controls made for the D-pad and the two buttons.
 ## What it does
 
 - **Wi-Fi wardriving** from the Pager's own monitor radio (PineAP's `wlan1mon`) on 2.4, 5 and 6 GHz. It only
-  listens. While PineAP hops, PineAP keeps its channels. When PineAP is off or stays on one channel, Quartermaster
-  brings the radio up and hops it itself: 2.4 GHz channels 1, 6 and 11 every round, then the rest of 2.4 and 5 GHz
-  and the 15 main 6 GHz channels in turn.
+  listens. During a wardrive or Recon, PineAP is set to hop fast across every band, and is put back as it was
+  when the wardrive stops or Quartermaster closes. When PineAP is not running, Quartermaster brings the radio up
+  and hops it itself.
 - **Wi-Fi only on the wardrive screen**: one square with the total and the 2.4, 5 and 6 GHz counts, and the latest
   networks beside it. Bluetooth wardriving is off on the Pager, so its radio never gets in the way of Wi-Fi.
 - **LoRa mesh nodes** (Meshtastic and MeshCore) and LoRaWAN, from a USB LoRa radio that is found by itself:

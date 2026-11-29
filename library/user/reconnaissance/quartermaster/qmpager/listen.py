@@ -8,6 +8,7 @@ and evil twin clashes go to Drive Alerts and Recon, as Deep scan does on the Car
 """
 
 import ctypes
+import json
 import multiprocessing
 import os
 import re
@@ -33,7 +34,7 @@ FREQ_LINE = re.compile(r"channel \d+ \((\d+) MHz\)")
 MAIN = (2412, 2437, 2462)
 DWELL = 0.25
 OTHERS_EACH_ROUND = 6
-CHECK_SECONDS = 10.0
+FAST = 200
 CHANNEL_LINE = re.compile(r"\*\s+(\d+)(?:\.\d+)?\s+MHz\s+\[(\d+)\](.*)")
 FALLBACK = tuple(range(2412, 2473, 5)) + (5180, 5200, 5220, 5240, 5260, 5280, 5300, 5320, 5500, 5520, 5540, 5560,
                                           5580, 5600, 5620, 5640, 5660, 5680, 5700, 5720, 5745, 5765, 5785, 5805,
@@ -182,10 +183,14 @@ def restore(run=subprocess.run, marker=MARKER):
     for words in lines:
         if len(words) >= 2:
             first.setdefault(words[0], words)
+    commands = []
+    if "pineap" in first and len(first["pineap"]) == 4:
+        _, interface, rate, channel = first["pineap"]
+        words = {"200": ["HOP", "fast"], "1000": ["HOP", "slow"]}.get(rate, ["CHANNEL", channel])
+        commands.append(["_pineap", "INTERFACE", "SET", interface] + words)
     if "made" in first:
-        commands = [["iw", "dev", first["made"][1], "del"]]
+        commands.append(["iw", "dev", first["made"][1], "del"])
     else:
-        commands = []
         if "freq" in first and len(first["freq"]) == 3:
             commands.append(["iw", "dev", first["freq"][1], "set", "freq", first["freq"][2]])
         if "raised" in first:
@@ -251,6 +256,25 @@ def count_frames(interface=INTERFACE, seconds=3.0):
     return count
 
 
+def pineap_state(data, interface=INTERFACE):
+    """(hop rate, channel) of the interface in PineAP's interface list, wherever it sits in the JSON."""
+    stack = [(data, None)]
+    while stack:
+        value, key = stack.pop()
+        if isinstance(value, list):
+            stack.extend((item, None) for item in reversed(value))
+        elif isinstance(value, dict):
+            names = {value.get(k) for k in ("interface", "iface", "ifname", "name", "device")} | {key}
+            if interface in names:
+                rate = next((value[k] for k in ("hoprate", "hop_rate", "hopRate") if k in value), None)
+                try:
+                    return int(rate), int(value.get("channel") or 0)
+                except (TypeError, ValueError):
+                    return None
+            stack.extend((item, k) for k, item in reversed(list(value.items())))
+    return None
+
+
 class Hopper:
     """Hops the monitor radio when nobody else does: PineAP off, set to one channel, or not hopping."""
 
@@ -260,22 +284,34 @@ class Hopper:
         self.plan = []
         self.freq = None
 
-    def pineap_hops(self):
+    def pineap(self):
+        """(hop rate in ms, channel) PineAP has for the radio, or None when PineAP does not answer.
+
+        A hop rate of 200 is PineAP's fast hopping, 1000 slow, and 0 one fixed channel."""
         try:
-            running = self.run(["pidof", "pineapd"], capture_output=True, timeout=5).returncode == 0
-            hop = self.run(["uci", "-q", "get", "pineapd.%s.hop" % self.interface], capture_output=True, text=True,
-                           timeout=5).stdout.strip()
+            done = self.run(["_pineap", "INTERFACE", "LIST", "format=json"], capture_output=True, text=True,
+                            timeout=10)
+            return pineap_state(json.loads(done.stdout), self.interface) if done.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+
+    def pineap_set(self, *words):
+        try:
+            return self.run(["_pineap", "INTERFACE", "SET", self.interface] + list(words), capture_output=True,
+                            timeout=10).returncode == 0
         except (OSError, subprocess.SubprocessError):
             return False
-        return running and hop != "0"
 
-    def needed(self, stats):
-        """Whether to hop: PineAP is not hopping, or the last stretch heard one channel or nothing."""
-        if self.hopping:
+    def take(self, marker=MARKER):
+        """Have PineAP hop fast across every band, and note how it was so it is put back. True when PineAP hops."""
+        state = self.pineap()
+        if state is None:
+            return False
+        rate, channel = state
+        if rate == FAST:
             return True
-        if not self.pineap_hops():
-            return True
-        return stats is not None and (not stats.get("frames_per_s") or len(stats.get("channels") or {}) <= 1)
+        note("pineap %s %d %d" % (self.interface, rate, channel), marker)
+        return self.pineap_set("HOP", "fast")
 
     def tune(self, mhz):
         try:
@@ -422,19 +458,9 @@ class PagerListen:
         return True
 
     def _channels(self):
-        """Leave the channels to PineAP while it hops; hop the radio here when it does not."""
-        if not self.hopper.pineap_hops():
+        """PineAP hops the radio fast across 2.4, 5 and 6 GHz. Only when PineAP is not running is it hopped here."""
+        if not self.hopper.take():
             self.hopper.hop(self._stop)
-            return
-        seen = None
-        while not self._stop.wait(CHECK_SECONDS):
-            stats = self.stats or None
-            if stats is seen:
-                continue
-            seen = stats
-            if self.hopper.needed(stats):
-                self.hopper.hop(self._stop)
-                return
 
     def _dispatch(self):
         while not self._stop.is_set():

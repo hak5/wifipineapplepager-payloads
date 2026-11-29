@@ -191,7 +191,7 @@ def main(argv=None):
     gps_ports = lambda: hardware.gps_candidates(cardputer=False)  # noqa: E731
     if args.probe:
         print("monitor  %s  %s" % (listen.INTERFACE, listen.wake() or "up"))
-        print("pineap   %s" % ("hopping" if listen.Hopper().pineap_hops() else "not hopping"))
+        print("pineap   %s" % (listen.Hopper().pineap() or "not answering",))
         print("frames   %d in 3 s" % listen.count_frames())
         print("bt chip  %s" % os.path.realpath("/sys/class/bluetooth/hci0/device"))
         print("wifi chip %s" % os.path.realpath("/sys/class/net/%s/device" % listen.INTERFACE))

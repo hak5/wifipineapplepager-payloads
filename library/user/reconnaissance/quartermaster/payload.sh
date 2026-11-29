@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.7
+# Version: 1.1.8
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -97,6 +97,13 @@ cleanup() {
         rm -f "$BISCUIT_RADIO"
     fi
     if [ -f "$RADIO_NOTES" ]; then
+        awk '$1 == "pineap" {print $2, $3, $4; exit}' "$RADIO_NOTES" | while read -r dev rate channel; do
+            case "$rate" in
+                200) _pineap INTERFACE SET "$dev" HOP fast >/dev/null 2>&1 ;;
+                1000) _pineap INTERFACE SET "$dev" HOP slow >/dev/null 2>&1 ;;
+                *) _pineap INTERFACE SET "$dev" CHANNEL "$channel" >/dev/null 2>&1 ;;
+            esac
+        done
         made=$(awk '$1 == "made" {print $2; exit}' "$RADIO_NOTES")
         if [ -n "$made" ]; then
             iw dev "$made" del >/dev/null 2>&1
