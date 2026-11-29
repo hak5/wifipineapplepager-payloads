@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.10
+# Version: 1.1.11
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -79,6 +79,12 @@ offer_rtl_sdr() {
     command -v rtl_adsb >/dev/null 2>&1 || ERROR_DIALOG "rtl-sdr could not be installed. See $LOG_FILE"
 }
 
+begin() {
+    mkdir -p "$QUARTERMASTER_HOME" 2>/dev/null
+    echo "$(date +%H:%M:%S) $1" >>"$QUARTERMASTER_HOME/start.log" 2>/dev/null
+    sync
+}
+
 step() {
     echo "$(date +%H:%M:%S) payload $1" >>"$QUARTERMASTER_HOME/exit.log" 2>/dev/null
     sync
@@ -151,9 +157,13 @@ if [ "$1" = "probe" ]; then
     exit 1
 fi
 
+mkdir -p "$QUARTERMASTER_HOME" 2>/dev/null
+: >"$QUARTERMASTER_HOME/start.log" 2>/dev/null
+begin "payload started"
 if ! mkdir "$LOCK" 2>/dev/null; then
     OLD=$(cat "$LOCK/pid" 2>/dev/null)
     if [ -n "$OLD" ] && kill -0 "$OLD" 2>/dev/null; then
+        begin "already running as $OLD"
         ERROR_DIALOG "Quartermaster is already running."
         exit 1
     fi
@@ -161,10 +171,13 @@ if ! mkdir "$LOCK" 2>/dev/null; then
     mkdir "$LOCK" || { ERROR_DIALOG "Quartermaster could not start."; exit 1; }
 fi
 echo "$$" >"$LOCK/pid"
+begin "lock taken"
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
+begin "checking python"
 if ! ready; then
+    begin "python missing"
     install_packages
     case $? in
         0) ;;
@@ -173,12 +186,14 @@ if ! ready; then
     esac
 fi
 
-mkdir -p "$QUARTERMASTER_HOME"
+begin "python ready"
 : >"$QUARTERMASTER_HOME/after-exit.log" 2>/dev/null
 : >"$QUARTERMASTER_HOME/exit.log" 2>/dev/null
 offer_rtl_sdr
+begin "taking the screen"
 UI_TAKEOVER >/dev/null 2>&1 || { ERROR_DIALOG "Could not take over the Pager screen."; exit 1; }
 DISPLAY_SET=1
+begin "screen taken, starting quartermaster"
 "$PYTHON_BIN" -m qmpager >"$LOG_FILE" 2>&1 &
 QM_PID=$!
 closed=0
