@@ -190,28 +190,9 @@ def main(argv=None):
 
     gps_ports = lambda: hardware.gps_candidates(cardputer=False)  # noqa: E731
     if args.probe:
-        print("monitor  %s  %s" % (listen.INTERFACE, listen.wake() or "up"))
+        print("monitor  %s  %s" % (listen.INTERFACE, "up" if listen.is_up() else "down" if listen.present() else "missing"))
         print("pineap   %s" % (listen.Hopper().pineap() or "not answering",))
         print("frames   %d in 3 s" % listen.count_frames())
-        print("bt chip  %s" % os.path.realpath("/sys/class/bluetooth/hci0/device"))
-        print("wifi chip %s" % os.path.realpath("/sys/class/net/%s/device" % listen.INTERFACE))
-        from . import hci
-        quiet = threading.Event()
-        for label, hop in (("still", False), ("hopping", True)):
-            hopper = listen.Hopper()
-            if hop:
-                threading.Thread(target=hopper.hop, args=(quiet,), daemon=True).start()
-            try:
-                scanner = hci.HciBleScanner()
-                scanner.scan()
-                time.sleep(4)
-                print("ble %-8s %d devices in 4 s" % (label, len(scanner.scan())))
-                scanner.close()
-            except Exception as exc:
-                print("ble %-8s %s" % (label, exc))
-            quiet.set()
-            time.sleep(0.5)
-        listen.restore()
         for adapter in hardware.wifi_adapters():
             print("wifi  %(interface)s  %(label)s  bands=%(bands)s  usb=%(usb_id)s" % adapter)
         for port in gps_ports():

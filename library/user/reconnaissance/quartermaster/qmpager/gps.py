@@ -149,6 +149,9 @@ class PagerGPS(GPS):
             name = stable_name(path)
             for speed in SPEEDS:
                 if stopped.is_set() or self.mode != "auto":
+                    self.setting_up = ""
+                    if all(before):
+                        self.configure(*before)
                     return False
                 self.setting_up = "%s at %d" % (port.get("label") or path, speed)
                 if not self.configure(name, speed):

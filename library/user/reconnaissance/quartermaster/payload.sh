@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.8
+# Version: 1.1.9
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -84,6 +84,20 @@ step() {
     sync
 }
 
+watch_after_exit() {
+    (
+        for wait in 2 3 5 10; do
+            sleep "$wait"
+            {
+                echo "== $(date +%H:%M:%S)"
+                dmesg 2>/dev/null | tail -25
+                logread 2>/dev/null | tail -25
+            } >>"$QUARTERMASTER_HOME/after-exit.log"
+            sync
+        done
+    ) </dev/null >/dev/null 2>&1 &
+}
+
 cleanup() {
     step "cleanup"
     if [ -n "$QM_PID" ]; then
@@ -155,6 +169,7 @@ if ! ready; then
 fi
 
 mkdir -p "$QUARTERMASTER_HOME"
+: >"$QUARTERMASTER_HOME/after-exit.log" 2>/dev/null
 offer_rtl_sdr
 UI_TAKEOVER >/dev/null 2>&1 || { ERROR_DIALOG "Could not take over the Pager screen."; exit 1; }
 DISPLAY_SET=1
@@ -165,6 +180,7 @@ STATUS=$?
 QM_PID=""
 cleanup
 trap - EXIT
+watch_after_exit
 if [ "$STATUS" -ne 0 ]; then
     ERROR_DIALOG "Quartermaster stopped unexpectedly. See $LOG_FILE and $QUARTERMASTER_HOME/errors.log"
     exit "$STATUS"

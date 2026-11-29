@@ -425,7 +425,7 @@ class PagerListen:
         self.waker, self.restorer = wake, restore
 
     def open(self):
-        why = self.waker(self.interface)
+        why = "" if present(self.interface) else "%s is not there. Turn on PineAP or Recon on the Pager." % self.interface
         if why:
             self.state, self.detail, self.error = "unavailable", why, why
             return False
@@ -458,9 +458,8 @@ class PagerListen:
         return True
 
     def _channels(self):
-        """PineAP hops the radio fast across 2.4, 5 and 6 GHz. Only when PineAP is not running is it hopped here."""
-        if not self.hopper.take():
-            self.hopper.hop(self._stop)
+        """PineAP hops the radio fast across 2.4, 5 and 6 GHz. Quartermaster never tunes the radio itself."""
+        self.hopper.take()
 
     def _dispatch(self):
         while not self._stop.is_set():
