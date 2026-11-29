@@ -10,10 +10,12 @@ and controls made for the D-pad and the two buttons.
 
 - **Wi-Fi wardriving** from the Pager's own monitor radio (PineAP's `wlan1mon`) on 2.4, 5 and 6 GHz. It only
   listens. During a wardrive or Recon, PineAP is set to hop fast across every band, and is put back as it was
-  when the wardrive stops or Quartermaster closes. When PineAP is not running, Quartermaster brings the radio up
-  and hops it itself.
+  when the wardrive stops or Quartermaster closes. When PineAP is not running, Quartermaster listens on the
+  channel the radio is already on and changes nothing.
 - **Wi-Fi only on the wardrive screen**: one square with the total and the 2.4, 5 and 6 GHz counts, and the latest
   networks beside it. Bluetooth wardriving is off on the Pager, so its radio never gets in the way of Wi-Fi.
+- **Only what the Pager uses**: there are no Nodes, Flash a node or Deep scan settings, and Quartermaster never
+  looks for ESP32 nodes on the Pager's USB ports, so nothing else competes with the wardrive.
 - **LoRa mesh nodes** (Meshtastic and MeshCore) and LoRaWAN, from a USB LoRa radio that is found by itself:
   - MeshToad, MeshStick, the Glytch Mesh Mod, RAK19714, uMesh and other CH341 sticks (USB `1a86:5512`). A free stick
     is driven directly and listens on Meshtastic, MeshCore and LoRaWAN in turn.
@@ -29,7 +31,6 @@ and controls made for the D-pad and the two buttons.
 - **WiGLE CSV logs** in `/root/loot/quartermaster`, with uploads to WiGLE, WDGWars and Wardrift.
 - **Drive Alerts** for Flock cameras, Axon body cameras, Meta glasses and more, with buzzer tones and vibration.
 - **Recon** of nearby Wi-Fi and Bluetooth devices, with the lists from SquachWatch.
-- **Quartermaster Nodes** added by hand under Settings > Nodes.
 - **Biscuit node mode**: pair the Pager with a Biscuit or Biscuit Pro and it scans 6 GHz for the Biscuit.
 
 ## Install
@@ -61,12 +62,6 @@ scan the QR code with a phone on the same network.
 Picking a key opens the on-screen keyboard. Move with the D-pad and press green to type the key under the cursor.
 The bottom row switches to capitals (ABC) or symbols (#+=) and has space, delete and Done. Red deletes the last
 character, or goes back when the field is empty. Hold green to save.
-
-## Quartermaster Nodes
-
-Node firmware does not come with this payload, as payloads hold no binaries. Flash a node from a computer at
-https://valleytechsolutions.github.io/Quartermaster/flasher/, then plug it into the Pager and add it under
-**Settings > Nodes**.
 
 ## Biscuit node mode
 

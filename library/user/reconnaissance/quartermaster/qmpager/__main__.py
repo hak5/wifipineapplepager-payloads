@@ -34,7 +34,10 @@ def built_in_phys(sys_net="/sys/class/net"):
     return phys
 
 
-PAGER_HIDDEN = ("ble", "live_list")
+PAGER_HIDDEN = ("ble", "ble_random", "ble_interval", "live_list", "gps_power")
+PAGER_SECTIONS_HIDDEN = ("NODES", "DEEP SCAN")
+PAGER_OFF = ("ble", "deep_scan", "direct_scan", "radio_tuning")
+COUNTRY_HELP = "Where you are. LoRa uses the band allowed here."
 EXIT_LOG = LOOT / "exit.log"
 
 
@@ -65,11 +68,16 @@ def install():
     from . import aes, ed25519, hci, listen, sound
     wigle.DISPLAY_SIZES["pager"] = "480x222"
     from .awake import SETTING
-    config.DEFAULTS["ble"] = False
     for name in PAGER_HIDDEN:
         config.SETTINGS[:] = [entry for entry in config.SETTINGS if entry[0] != name]
         for _, entries in config.SECTIONS:
             entries[:] = [entry for entry in entries if entry[0] != name]
+    config.SECTIONS[:] = [(name, entries) for name, entries in config.SECTIONS if name not in PAGER_SECTIONS_HIDDEN]
+    for _, entries in config.SECTIONS:
+        entries[:] = [entry[:3] + (COUNTRY_HELP,) if entry[0] == "country" else entry for entry in entries]
+    config.SETTINGS[:] = [entry for _, entries in config.SECTIONS for entry in entries]
+    for name in PAGER_OFF:
+        config.DEFAULTS[name] = False
     if SETTING not in config.SETTINGS:
         dict(config.SECTIONS)["SCREEN"].append(SETTING)
         config.SETTINGS.append(SETTING)
@@ -139,6 +147,16 @@ def install():
     from . import biscuit_screen, sky_tile
     biscuit_screen.install()
     sky_tile.install()
+    from quartermaster import nodes
+    from quartermaster.ui import app as ui_app
+
+    class NoNodes(nodes.NodeManager):
+        def start(self):
+            pass
+
+        def scan(self):
+            pass
+    ui_app.NodeManager = NoNodes
     return phys
 
 
@@ -210,7 +228,9 @@ def main(argv=None):
         pass
     cfg = config.load()
     cfg.setdefault("country_set", True)
-    cfg["ble"], cfg["live_list"] = False, "wifi"
+    for name in PAGER_OFF:
+        cfg[name] = False
+    cfg["live_list"] = "wifi"
     lights = Lights()
     with ExitStack() as cleanup:
         try:
