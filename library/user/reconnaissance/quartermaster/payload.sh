@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: 2.4, 5 and 6 GHz Wi-Fi and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.6
+# Version: 1.1.7
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -79,7 +79,13 @@ offer_rtl_sdr() {
     command -v rtl_adsb >/dev/null 2>&1 || ERROR_DIALOG "rtl-sdr could not be installed. See $LOG_FILE"
 }
 
+step() {
+    echo "$(date +%H:%M:%S) payload $1" >>"$QUARTERMASTER_HOME/exit.log" 2>/dev/null
+    sync
+}
+
 cleanup() {
+    step "cleanup"
     if [ -n "$QM_PID" ]; then
         kill "$QM_PID" 2>/dev/null
         wait "$QM_PID" 2>/dev/null
@@ -104,10 +110,13 @@ cleanup() {
         rm -f "$RADIO_NOTES"
     fi
     if [ "$DISPLAY_SET" = 1 ]; then
+        step "UI_RELEASE"
         UI_RELEASE >/dev/null 2>&1
+        step "UI_RELEASE done"
         DISPLAY_SET=0
     fi
     rm -rf "$LOCK"
+    step "cleanup done"
 }
 
 if [ "$1" = "probe" ]; then

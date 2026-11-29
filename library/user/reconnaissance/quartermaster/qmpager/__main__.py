@@ -35,6 +35,27 @@ def built_in_phys(sys_net="/sys/class/net"):
 
 
 PAGER_HIDDEN = ("ble", "live_list")
+EXIT_LOG = LOOT / "exit.log"
+
+
+def trace(step, path=None):
+    """One line per exit step, synced to storage, so a step that hangs or crashes the Pager can be found."""
+    path = path or EXIT_LOG
+    try:
+        with open(path, "a") as f:
+            f.write("%s %s\n" % (time.strftime("%H:%M:%S"), step))
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError:
+        pass
+
+
+def traced(step, call, *args, **kwargs):
+    trace(step)
+    try:
+        return call(*args, **kwargs)
+    finally:
+        trace(step + " done")
 
 
 def install():
@@ -202,6 +223,10 @@ def main(argv=None):
 
     DEFAULT_ROOT.mkdir(parents=True, exist_ok=True)
     faults.path = DEFAULT_ROOT / "errors.log"
+    try:
+        EXIT_LOG.write_text("")
+    except OSError:
+        pass
     cfg = config.load()
     cfg.setdefault("country_set", True)
     cfg["ble"], cfg["live_list"] = False, "wifi"
@@ -209,44 +234,63 @@ def main(argv=None):
     with ExitStack() as cleanup:
         try:
             display = PagerDisplay()
-            cleanup.callback(display.close)
+            cleanup.callback(traced, "display.close", display.close)
             keyboard = PagerInput()
-            cleanup.callback(keyboard.close)
+            cleanup.callback(traced, "keyboard.close", keyboard.close)
         except (OSError, ImportError) as exc:
             print("Cannot open the Pager screen or buttons: %s" % exc, file=sys.stderr)
             return 2
-        cleanup.callback(lights.off)
-        cleanup.callback(listen.restore)
+        cleanup.callback(traced, "lights.off", lights.off)
+        cleanup.callback(traced, "listen.restore", listen.restore)
         rails = Rails(())
         gps = PagerGPS(cfg.get("gps_source", "auto"), candidates=gps_ports, rails=rails, power=False)
         stopped = threading.Event()
         worker = threading.Thread(target=gps.run, args=(stopped,), daemon=True, name="gps")
         worker.start()
-        cleanup.callback(worker.join, 3)
-        cleanup.callback(stopped.set)
+        cleanup.callback(traced, "worker.join", worker.join, 3)
+        cleanup.callback(traced, "stopped.set", stopped.set)
         cap = usblora.UsbLora(ports=lambda: hardware.all_serial_ports(cardputer=False))
-        cleanup.callback(cap.stop)
+        cleanup.callback(traced, "cap.stop", cap.stop)
         app = App(display, keyboard, gps, cfg, root=DEFAULT_ROOT, splash=not args.no_splash,
                   hw=HardwareWatch(gps_ports=gps_ports), cap=cap,
                   updates=updates.check_pager)
         app.square = wide.WideUI()
+        for name in ("uploader", "nodes", "hw", "player", "recon"):
+            part = getattr(app, name, None)
+            if part is not None and hasattr(part, "stop"):
+                part.stop = (lambda step, call: lambda *a, **k: traced(step, call, *a, **k))(name + ".stop", part.stop)
+        from quartermaster import engine
+        if not hasattr(engine.Wardrive.stop, "traced"):
+            drive_stop = engine.Wardrive.stop
+
+            def stop_drive(self, *args, **kwargs):
+                trace("wardrive.stop")
+                try:
+                    return drive_stop(self, *args, **kwargs)
+                finally:
+                    trace("wardrive.stop done")
+            stop_drive.traced = True
+            engine.Wardrive.stop = stop_drive
         app.biscuit = biscuit.BiscuitLink()
-        cleanup.callback(app.biscuit.stop, True)
+        cleanup.callback(traced, "app.biscuit.stop", app.biscuit.stop, True)
         if isinstance(app.player, BuzzerPlayer):
             app.player.vibrate = lambda: app.cfg.get("drive_alert_tones", True)
         wigle.prune_empty(app.logs_dir)
 
         def stop(*_):
+            trace("leaving")
             app.running = False
         keyboard.on_quit = stop
         keeper = ScreenKeeper(Backlight(), lambda: app.cfg.get("screen_timeout", 0))
         keyboard.on_input = keeper.touch
         lit = threading.Thread(target=keeper.run, args=(stopped,), daemon=True, name="screen")
         lit.start()
-        cleanup.callback(keeper.restore)
+        cleanup.callback(traced, "keeper.restore", keeper.restore)
         for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             signal.signal(sig, stop)
         app.run()
+        trace("app stopped")
+    trace("all closed")
     return 0
 
 
