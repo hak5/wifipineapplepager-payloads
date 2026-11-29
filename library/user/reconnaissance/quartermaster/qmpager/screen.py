@@ -21,6 +21,30 @@ def to_rgb565(img):
     return Image.merge("LA", (low, high)).tobytes()
 
 
+def changed(old, new):
+    """The first and one past the last byte where two equal-length buffers differ, found by halving."""
+    n = len(new)
+    a, b = memoryview(old), memoryview(new)
+    if a == b:
+        return n, n
+    lo, hi = 0, n
+    while hi - lo > 64:
+        mid = (lo + hi) // 2
+        if a[lo:mid] == b[lo:mid]:
+            lo = mid
+        else:
+            hi = mid
+    start = lo
+    lo, hi = start, n
+    while hi - lo > 64:
+        mid = (lo + hi) // 2
+        if a[mid:hi] == b[mid:hi]:
+            hi = mid
+        else:
+            lo = mid
+    return start, hi
+
+
 class PagerDisplay(FramebufferDisplay):
     profile = "pager"
 
@@ -29,24 +53,29 @@ class PagerDisplay(FramebufferDisplay):
         self.panel = (self.width, self.height)
         self.portrait = self.width < self.height
         self.width, self.height = WIDTH, HEIGHT
-        self._last = None
+        self._last = self._shown = None
 
     def frame(self, img):
         if img.size != (WIDTH, HEIGHT):
             img = img.resize((WIDTH, HEIGHT))
-        img = img.convert("RGB")
+        if img.mode != "RGB":
+            img = img.convert("RGB")
         if self.portrait:
             img = img.transpose(Image.Transpose.ROTATE_270)
         if img.size != self.panel:
             img = img.resize(self.panel)
         return to_rgb565(img)
 
-    def write(self, data):
+    def write(self, data, start=0, end=None):
+        """Write the panel's rows from start to end (byte offsets in data), so the panel driver sends only those."""
         row = self.panel[0] * 2
+        end = len(data) if end is None else end
+        first, last = start // row, -(-end // row)
+        part = data[first * row:last * row]
         if self.stride != row:
-            data = b"".join(data[y * row:(y + 1) * row].ljust(self.stride, b"\x00") for y in range(self.panel[1]))
-        os.lseek(self.fd, 0, os.SEEK_SET)
-        view = memoryview(data)
+            part = b"".join(part[y * row:(y + 1) * row].ljust(self.stride, b"\x00") for y in range(last - first))
+        os.lseek(self.fd, first * self.stride, os.SEEK_SET)
+        view = memoryview(part)
         while view:
             view = view[os.write(self.fd, view):]
 
@@ -55,7 +84,14 @@ class PagerDisplay(FramebufferDisplay):
         if raw == self._last:
             return
         self._last = raw
-        self.write(self.frame(img))
+        data = self.frame(img)
+        old, self._shown = self._shown, data
+        if old is None or len(old) != len(data):
+            self.write(data)
+            return
+        start, end = changed(old, data)
+        if start < end:
+            self.write(data, start, end)
 
     def close(self):
         try:

@@ -2,7 +2,7 @@
 # Title: Quartermaster
 # Author: Valleytech Solutions
 # Description: Wi-Fi, Bluetooth and LoRa mesh wardriver with WiGLE logs, uploads, Drive Alerts for Flock, Axon and Meta glasses, Recon, and Biscuit 6 GHz node mode
-# Version: 1.1.4
+# Version: 1.1.5
 # Category: Reconnaissance
 #
 # Options: none needed. Upload keys are entered on the Pager or from a phone, never in this file.
@@ -19,6 +19,7 @@ export PYTHONPYCACHEPREFIX="$QUARTERMASTER_HOME/.python-cache"
 LOG_FILE="/tmp/quartermaster.log"
 LOCK="/tmp/quartermaster.lock"
 BISCUIT_RADIO="/tmp/quartermaster-biscuit-radio"
+RADIO_NOTES="/tmp/quartermaster-wlan1mon"
 DISPLAY_SET=0
 
 find_python() {
@@ -88,6 +89,19 @@ cleanup() {
         uci -q revert pineapd.wlan1mon.channel
         /etc/init.d/pineapd restart >/dev/null 2>&1
         rm -f "$BISCUIT_RADIO"
+    fi
+    if [ -f "$RADIO_NOTES" ]; then
+        made=$(awk '$1 == "made" {print $2; exit}' "$RADIO_NOTES")
+        if [ -n "$made" ]; then
+            iw dev "$made" del >/dev/null 2>&1
+        else
+            awk '$1 == "freq" {print $2, $3; exit}' "$RADIO_NOTES" | while read -r dev mhz; do
+                iw dev "$dev" set freq "$mhz" >/dev/null 2>&1
+            done
+            raised=$(awk '$1 == "raised" {print $2; exit}' "$RADIO_NOTES")
+            [ -n "$raised" ] && ip link set dev "$raised" down >/dev/null 2>&1
+        fi
+        rm -f "$RADIO_NOTES"
     fi
     if [ "$DISPLAY_SET" = 1 ]; then
         UI_RELEASE >/dev/null 2>&1

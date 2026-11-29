@@ -28,6 +28,8 @@ SO_ATTACH_FILTER, SO_DETACH_FILTER = 26, 27
 QUIET_SECONDS = 15.0
 SYS_NET = "/sys/class/net"
 SYS_PHY = "/sys/class/ieee80211"
+MARKER = "/tmp/quartermaster-wlan1mon"
+FREQ_LINE = re.compile(r"channel \d+ \((\d+) MHz\)")
 MAIN = (2412, 2437, 2462)
 DWELL = 0.25
 OTHERS_EACH_ROUND = 6
@@ -141,7 +143,16 @@ def pager_phy(phys=SYS_PHY):
     return ""
 
 
-def wake(interface=INTERFACE, run=subprocess.run, net=SYS_NET, phys=SYS_PHY):
+def note(line, marker=MARKER):
+    """Write down a change to the radio, so that it is put back on exit, even by payload.sh after a crash."""
+    try:
+        with open(marker, "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def wake(interface=INTERFACE, run=subprocess.run, net=SYS_NET, phys=SYS_PHY, marker=MARKER):
     """Make sure the monitor radio is there and up. Returns "" when it is, or why not."""
     def call(*argv):
         try:
@@ -152,9 +163,42 @@ def wake(interface=INTERFACE, run=subprocess.run, net=SYS_NET, phys=SYS_PHY):
         phy = pager_phy(phys)
         if not phy or not call("iw", "phy", phy, "interface", "add", interface, "type", "monitor"):
             return "%s is not there. Turn on PineAP or Recon on the Pager." % interface
-    if not is_up(interface, net) and not call("ip", "link", "set", "dev", interface, "up"):
-        return "%s is down and could not be brought up." % interface
+        note("made %s" % interface, marker)
+    if not is_up(interface, net):
+        if not call("ip", "link", "set", "dev", interface, "up"):
+            return "%s is down and could not be brought up." % interface
+        note("raised %s" % interface, marker)
     return ""
+
+
+def restore(run=subprocess.run, marker=MARKER):
+    """Put the radio back as Quartermaster found it: its channel, down again, or gone again."""
+    try:
+        with open(marker) as f:
+            lines = [line.split() for line in f if line.strip()]
+    except OSError:
+        return
+    first = {}
+    for words in lines:
+        if len(words) >= 2:
+            first.setdefault(words[0], words)
+    if "made" in first:
+        commands = [["iw", "dev", first["made"][1], "del"]]
+    else:
+        commands = []
+        if "freq" in first and len(first["freq"]) == 3:
+            commands.append(["iw", "dev", first["freq"][1], "set", "freq", first["freq"][2]])
+        if "raised" in first:
+            commands.append(["ip", "link", "set", "dev", first["raised"][1], "down"])
+    for argv in commands:
+        try:
+            run(argv, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        os.remove(marker)
+    except OSError:
+        pass
 
 
 def channel_plan(phy, run=subprocess.run):
@@ -242,8 +286,19 @@ class Hopper:
             self.freq = mhz
         return done.returncode == 0
 
-    def hop(self, stopped):
+    def current(self):
+        try:
+            out = self.run(["iw", "dev", self.interface, "info"], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        match = FREQ_LINE.search(out or "")
+        return int(match.group(1)) if match else None
+
+    def hop(self, stopped, marker=MARKER):
         self.hopping = True
+        found = self.current()
+        if found:
+            note("freq %s %d" % (self.interface, found), marker)
         self.plan = channel_plan(phy_of(self.interface), self.run)
         for step in rounds(self.plan):
             for mhz in step:
@@ -331,7 +386,7 @@ class PagerListen:
         self._stop = threading.Event()
         self._thread = self._hop_thread = None
         self.hopper = Hopper(interface)
-        self.waker = wake
+        self.waker, self.restorer = wake, restore
 
     def open(self):
         why = self.waker(self.interface)
@@ -453,6 +508,10 @@ class PagerListen:
 
     def stop(self):
         self._stop.set()
+        hopping, self._hop_thread = self._hop_thread, None
+        if hopping is not None:
+            hopping.join(2)
+        self.restorer()
         proc, self._proc = self._proc, None
         if proc is not None:
             try:

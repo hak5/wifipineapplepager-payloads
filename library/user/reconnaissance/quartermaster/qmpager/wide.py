@@ -174,15 +174,27 @@ class WideUI(SquareUI):
     def home(self, c, app, screen):
         w = (WIDTH - 10) // HOME_COLUMNS
         h = (BOTTOM - TOP - 8) // 2
+        tiles = getattr(self, "_tiles", None)
+        if tiles is None or len(tiles) > 64:
+            tiles = self._tiles = {}
         for i, (_, label, icon) in enumerate(screen.TILES):
             x, y = 5 + i % HOME_COLUMNS * w, TOP + 3 + i // HOME_COLUMNS * (h + 3)
             active = i == screen.index
-            c.rect((x + 2, y, x + w - 3, y + h - 1), fill=SURFACE_2 if active else SURFACE,
-                   outline=GOLD if active else LINE, radius=7, width=2 if active else 1)
             detail, color = screen.subtitle(label, app)
-            icons.draw(c, icon, x + w // 2 - 15, y + 9, 30, GOLD if active else MUTED)
-            c.text_center(x + w // 2, y + 44, label, self.bold, TEXT if active else MUTED)
-            c.text_center(x + w // 2, y + 64, c.fit(detail, w - 14, self.small), self.small, color)
+            key = (label, icon, active, detail, color, w, h)
+            tile = tiles.get(key)
+            if tile is None:
+                tile = tiles[key] = self.tile(label, icon, active, detail, color, w, h)
+            c.image.paste(tile, (x, y))
+
+    def tile(self, label, icon, active, detail, color, w, h):
+        c = Canvas((w, h))
+        c.rect((2, 0, w - 3, h - 1), fill=SURFACE_2 if active else SURFACE,
+               outline=GOLD if active else LINE, radius=7, width=2 if active else 1)
+        icons.draw(c, icon, w // 2 - 15, 9, 30, GOLD if active else MUTED)
+        c.text_center(w // 2, 44, label, self.bold, TEXT if active else MUTED)
+        c.text_center(w // 2, 64, c.fit(detail, w - 14, self.small), self.small, color)
+        return c.image
 
     def counter(self, c, box, label, value, color):
         x0, y0, x1, y1 = box

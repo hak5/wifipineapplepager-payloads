@@ -181,6 +181,7 @@ def main(argv=None):
                 print("ble %-8s %s" % (label, exc))
             quiet.set()
             time.sleep(0.5)
+        listen.restore()
         for adapter in hardware.wifi_adapters():
             print("wifi  %(interface)s  %(label)s  bands=%(bands)s  usb=%(usb_id)s" % adapter)
         for port in gps_ports():
@@ -205,6 +206,7 @@ def main(argv=None):
             print("Cannot open the Pager screen or buttons: %s" % exc, file=sys.stderr)
             return 2
         cleanup.callback(lights.off)
+        cleanup.callback(listen.restore)
         rails = Rails(())
         gps = PagerGPS(cfg.get("gps_source", "auto"), candidates=gps_ports, rails=rails, power=False)
         stopped = threading.Event()
