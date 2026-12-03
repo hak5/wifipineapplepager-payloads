@@ -8,7 +8,7 @@ import time
 
 from PIL import Image
 
-from quartermaster import __version__, accounts, qr
+from quartermaster import __version__, accounts, drive_watch, qr, recon
 from quartermaster.ui import icons, recon_screens, screens
 from quartermaster.ui.gfx import (AMBER, BG, CYAN, FOOTER_H, GOLD, GOLD_INK, GREEN, H, LINE, MUTED, RED,
                                   STATUS_H, SURFACE, SURFACE_2, TEXT, VIOLET, W, Canvas, clock, font)
@@ -135,6 +135,9 @@ class WideUI(SquareUI):
             return True
         if isinstance(screen, screens.TextInput) and self.mode != "actions":
             return self.typing(key, screen, app)
+        if not self.mode and key.name == "ESC" and not key.repeat and not isinstance(screen, screens.Modal) \
+                and app.banners() and app.banner_key(Key("DELETE")):
+            return True
         return super().handle(key, app)
 
     def sync(self, screen):
@@ -243,6 +246,15 @@ class WideUI(SquareUI):
         y = TOP + 4
         if warning:
             y = self.paragraph(c, warning[0], y, warning[1], face=self.small, x0=x0, x1=WIDTH - 8) + 2
+        watch = app.drive.watch
+        if watch is not None:
+            found = watch.status()["alerts"]
+            summary = watch.summary()
+            words = ", ".join("%s %d" % (drive_watch.NAMES.get(k, k), n) for k, n in list(summary.items())[:2])
+            c.text((x0, y), "Alerts %d" % found, self.small, RED if found else MUTED)
+            if words:
+                c.text((x0 + 70, y), words, self.small, TEXT, width=WIDTH - x0 - 78)
+            y += self.small.size + 6
         c.text((x0, y), "Latest", self.small, GOLD)
         y += self.small.size + 6
         limit = max(0, (BOTTOM - y) // 20)
@@ -441,24 +453,23 @@ class WideUI(SquareUI):
                        y + 4, MUTED, face=self.small)
 
     def banner(self, c, app, banners):
-        message, color = "", AMBER
+        title, detail, right, color = "", "", "", AMBER
         at_top = app.cfg.get("alert_place") == "top"
         if "drive" in banners:
             view = recon_screens.drive_alert(app)
             if view:
-                message = view["alert"].get("label") or "Drive alert"
-                color = RED
+                title, detail, right, color = self.drive_banner(view)
         elif "recon" in banners:
             alert = recon_screens.fresh_alert(app)
             if alert:
-                message, color = alert["label"], RED
+                title, color = alert["label"], RED
         if app.toast_text and time.monotonic() < app.toast_until:
-            message, color = app.toast_text, app.toast_color
+            title, detail, right, color = app.toast_text, "", "", app.toast_color
             at_top = False
-        if not message:
+        if not title:
             return
-        lines = c.wrap(message, WIDTH - 60, self.bold)[:2]
-        h = len(lines) * (self.bold.size + 4) + 10
+        lines = c.wrap(title, WIDTH - 130, self.bold)[:2 if not detail else 1]
+        h = len(lines) * (self.bold.size + 4) + (self.small.size + 4 if detail else 0) + 10
         y = TOP + 2 if at_top else BOTTOM - h - 2
         c.rect((4, y, WIDTH - 5, y + h), fill=SURFACE, outline=color, radius=6, width=2)
         c.rect((4, y, 10, y + h), fill=color, radius=2)
@@ -466,7 +477,30 @@ class WideUI(SquareUI):
         for line in lines:
             c.text((18, yy), line, self.bold, color)
             yy += self.bold.size + 4
-        c.text_right(WIDTH - 12, y + 5, "Red hides", self.small, MUTED)
+        if detail:
+            c.text((18, yy), detail, self.small, TEXT, width=WIDTH - 40)
+        c.text_right(WIDTH - 12, y + 5, right or "Red hides", self.small, MUTED if not right else TEXT)
+        if right:
+            c.text_right(WIDTH - 12, y + 5 + self.small.size + 4, "Red hides", self.small, MUTED)
+
+    @staticmethod
+    def drive_banner(view):
+        """Title, detail, signal and colour of a wardrive alert, as the CardputerZero's banner words it."""
+        shown, fold = view["alert"], view.get("fold", 1)
+        color = recon_screens.BANNER_FILL.get(view.get("category"), (None, AMBER))[1]
+        if view.get("summary"):
+            title = "%d new alerts" % fold
+            detail = ", ".join(drive_watch.NAMES.get(kind, kind) for kind in view.get("kinds", ()))
+        elif shown.get("flood"):
+            title, detail = shown.get("name") or "Alert", shown.get("evidence") or ""
+        else:
+            title = (shown.get("label") or "Drive alert") + ("  x%d" % fold if fold > 1 else "")
+            detail = "%s  ·  %s" % (shown.get("name") or shown.get("address") or "—",
+                                    recon.CONFIDENCE_NAMES.get(shown.get("confidence"), ""))
+            if shown.get("owner"):
+                detail += "  ·  " + shown["owner"]
+        rssi = view.get("rssi")
+        return title, detail, ("%d dBm" % rssi) if isinstance(rssi, (int, float)) else "", color
 
     def render(self, app, banners):
         screen = app.screen

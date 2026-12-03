@@ -30,6 +30,9 @@ and controls made for the D-pad and the two buttons.
   asks to install `rtl-sdr` from the Pager's package feed.
 - **WiGLE CSV logs** in `/root/loot/quartermaster`, with uploads to WiGLE, WDGWars and Wardrift.
 - **Drive Alerts** for Flock cameras, Axon body cameras, Meta glasses and more, with buzzer tones and vibration.
+  The Pager's monitor radio hears what a normal scan misses, such as a Flock camera's probes as it hops channels.
+  An alert shows as a banner with the device, how sure Quartermaster is and its signal, and the wardrive screen
+  keeps a count of the drive's alerts by kind. Red hides the banner; hold green for Quiet 10 min.
 - **Recon** of nearby Wi-Fi and Bluetooth devices, with the lists from SquachWatch.
 - **Biscuit node mode**: pair the Pager with a Biscuit or Biscuit Pro and it scans 6 GHz for the Biscuit.
 

@@ -1,3 +1,3 @@
 """Quartermaster on the Hak5 WiFi Pineapple Pager."""
 
-PAGER_VERSION = "1.1.12"
+PAGER_VERSION = "1.1.13"
