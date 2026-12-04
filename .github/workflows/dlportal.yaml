@@ -4,6 +4,7 @@ on: [push]
 
 jobs:
   dlportal:
+    if: github.repository == 'hak5/wifipineapplepager-payloads'
     runs-on: ubuntu-latest
     steps:
       -
