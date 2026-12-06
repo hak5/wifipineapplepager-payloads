@@ -81,27 +81,47 @@ class PagerDisplay(FramebufferDisplay):
         row = self.panel[0] * 2
         end = len(data) if end is None else end
         first, last = start // row, -(-end // row)
-        part = data[first * row:last * row]
+        self.write_rows(first, data[first * row:last * row])
+
+    def write_rows(self, first, part):
+        """Write whole panel rows, starting at row first."""
+        row = self.panel[0] * 2
         if self.stride != row:
-            part = b"".join(part[y * row:(y + 1) * row].ljust(self.stride, b"\x00") for y in range(last - first))
+            part = b"".join(part[y * row:(y + 1) * row].ljust(self.stride, b"\x00") for y in range(len(part) // row))
         os.lseek(self.fd, first * self.stride, os.SEEK_SET)
         view = memoryview(part)
         while view:
             view = view[os.write(self.fd, view):]
 
     def show(self, img):
+        """Convert and write only the panel rows that changed since the last frame."""
+        if img.size != (WIDTH, HEIGHT) or img.mode != "RGB" or self.panel not in ((HEIGHT, WIDTH), (WIDTH, HEIGHT)):
+            self._show_all(img)
+            return
         raw = img.tobytes()
-        if raw == self._last:
+        if raw == self._shown:
             return
-        self._last = raw
-        data = self.frame(img)
-        old, self._shown = self._shown, data
-        if old is None or len(old) != len(data):
-            self.write(data)
+        self._shown = raw
+        last, self._last = self._last, Image.frombytes("RGB", img.size, raw)
+        if last is None:
+            self.write(self.frame(img))
             return
-        start, end = changed(old, data)
-        if start < end:
-            self.write(data, start, end)
+        box = ImageChops.difference(last, img).getbbox()
+        x0, y0, x1, y1 = box
+        if self.portrait:
+            part = img.crop((x0, 0, x1, HEIGHT)).transpose(Image.Transpose.ROTATE_270)
+            first = x0
+        else:
+            part = img.crop((0, y0, WIDTH, y1))
+            first = y0
+        self.write_rows(first, to_rgb565(part))
+
+    def _show_all(self, img):
+        raw = img.tobytes()
+        if raw == self._shown:
+            return
+        self._shown, self._last = raw, None
+        self.write(self.frame(img))
 
     def close(self):
         try:

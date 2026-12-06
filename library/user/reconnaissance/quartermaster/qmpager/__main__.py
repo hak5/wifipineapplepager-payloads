@@ -187,6 +187,39 @@ def lora_card(app, status):
     return card
 
 
+def speed():
+    """How long this Pager takes for one screen frame and one Wi-Fi frame, and how busy it is."""
+    from PIL import Image, ImageDraw
+    from quartermaster import monitor
+    from .screen import to_rgb565
+    img = Image.new("RGB", (480, 222), (8, 10, 14))
+    draw = ImageDraw.Draw(img)
+    for i in range(10):
+        draw.rounded_rectangle((8 + (i % 5) * 94, 30 + (i // 5) * 90, 96 + (i % 5) * 94, 112 + (i // 5) * 90), 6,
+                               fill=(20, 24, 30), outline=(212, 175, 55))
+    start = time.perf_counter()
+    for _ in range(5):
+        to_rgb565(img.transpose(Image.Transpose.ROTATE_270))
+    convert = (time.perf_counter() - start) / 5
+    tap = b"\x00\x00\x0d\x00\x28\x00\x00\x00\x85\x09\xa0\x00\xc9"
+    worker = monitor.Worker("probe", 4)
+    frames = [tap + b"\x80\x00\x00\x00" + b"\xff" * 6 + bytes([2, 0, 0, 0, i // 256, i % 256]) * 2 + b"\x00\x00" +
+              b"\x00" * 8 + b"\x64\x00\x11\x00" + b"\x00\x04Test\x03\x01\x06" for i in range(200)]
+    start = time.perf_counter()
+    for raw in frames * 5:
+        worker.feed(raw, time.monotonic())
+    beacon = (time.perf_counter() - start) / 1000
+    try:
+        with open("/proc/loadavg") as f:
+            load = f.read().split()[:3]
+        with open("/proc/cpuinfo") as f:
+            cores = sum(1 for line in f if line.startswith("processor"))
+    except OSError:
+        load, cores = ["?"] * 3, "?"
+    print("speed  screen convert %.0f ms  beacon %.0f us  cores %s  load %s" % (convert * 1000, beacon * 1e6, cores,
+                                                                             " ".join(load)))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="qmpager", description="Quartermaster on the Hak5 WiFi Pineapple Pager")
     parser.add_argument("--no-splash", action="store_true")
@@ -218,6 +251,7 @@ def main(argv=None):
         radio = usblora.UsbLora(ports=lambda: hardware.all_serial_ports(cardputer=False))
         radio.look()
         print("lora  %s" % (radio.title() if radio.found else lora.WORDS.get(radio.state, radio.state)))
+        speed()
         return 0
 
     DEFAULT_ROOT.mkdir(parents=True, exist_ok=True)

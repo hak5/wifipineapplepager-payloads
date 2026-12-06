@@ -352,12 +352,16 @@ def adapter(interface=INTERFACE):
 
 def capture(outbox, interface, rssi_step, opener=None):
     try:
-        os.nice(5)
+        os.nice(10)
     except OSError:
         pass
     try:
         sock = opener() if opener else socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(ETH_P_ALL))
         if not opener:
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
+            except OSError:
+                pass
             sock.bind((interface, 0))
             try:
                 attach(sock)
