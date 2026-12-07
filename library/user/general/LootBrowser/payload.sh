@@ -225,7 +225,7 @@ param() {
 }
 
 decode() {
-    uhttpd -d "$1" 2>/dev/null
+    /mmc/usr/sbin/uhttpd -d "$1" 2>/dev/null
 }
 
 encode() {
