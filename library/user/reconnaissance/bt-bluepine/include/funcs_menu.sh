@@ -1,7 +1,7 @@
 #!/bin/bash
 # Menu Functions for BluePine
 # Author: cncartist
-# Version: 2.0
+# Version: 2.1
 # 
 # check_dependencies
 # check_ringtones
@@ -477,8 +477,8 @@ external_bt_check() {
 
 # restart bluetoothd if not running
 bluetoothd_check() {
-	# service bluetoothd restart
 	# service bluetoothd status
+	# service bluetoothd restart
 	# not running
 	# inactive
 	# /etc/bluetooth/keys/
@@ -495,7 +495,7 @@ bluetoothd_check() {
 			fi
 			# echo "NOT RUNNING"
 			# echo "trying restart..."
-			service $servicebt_cur restart
+			service $servicebt_cur restart 2>/dev/null
 			sleep 1
 		else
 			# echo "RUNNING!"
