@@ -3,7 +3,7 @@
 # Author: cncartist
 # Description: Bluepine - Bluetooth Device Detection & Hunting Suite. Detection Scanner, Jammer Locator, Target Probing, Last Target and Saved Targets List Management, Save / Load Saved Target List from File, Configuration Saving, GPS, Node Support, Debugging, Privacy, Stealth, and more.  Full functionality tested on Pagers internal Bluetooth & USB CSR8510 / CSR v4.0 Bluetooth Adapter.  Without a USB CSR v4.0 Bluetooth Adapter there will be a slightly limited experience due to less signal/range, no jammer location capabilities, and inability to change the built in MAC.
 # Category: reconnaissance
-# Version: 2.0
+# Version: 2.1
 # 
 # ============================================
 # Acknowledgements: 
@@ -92,6 +92,11 @@
 # ============================================
 # Notes:
 # ============================================
+#  -- Bluetooth Notice (Pager Only): 
+#  -- -- -- This script was built prior to Bluetooth Recon being included on the Pager and is not built around the Pagers Recon tools.
+#  -- -- -- It will work for scanning with the Pagers Bluetooth enabled, but scans will be slower and may clash.
+#  -- -- -- For the best experience while running the suite, Bluetooth should be disabled on the Pager as the suite only accesses sytem level tools and devices and does not rely on the Pagers Recon tools.
+#  -- -- -- Bluetooth should be re-enabled on the Pager after using the suite.
 #  -- Device Hunter Scan: 
 #  -- -- -- Long Press or Tap OK on Pager to pause/stop scanning (not tested with virtual pager buttons yet)
 #  -- -- -- -- - Required when infinite scan is enabled (default)
@@ -122,6 +127,7 @@
 #  -- -- -- -- - AirTag: Removes ALL AirTags found with Nodes (the most common device found when scanning with Nodes)
 #  -- -- -- -- - WARNING: Filters REMOVE real devices from report/display and only applies to non-targeted scans!
 #  -- Bluetooth Device Detection: 
+#  -- -- -- Pager Only: Bluetooth must be disabled on Pager Radios or many false positives will occur.
 #  -- -- -- Please be aware of false detections!
 #  -- -- -- Bluetooth MAC's + Names are customizable with certain consumer Bluetooth Adapters.
 #  -- -- -- Flock detection is limited and best performed with BT + WiFi combined, but some battery devices and other units can broadcast BT.
@@ -217,6 +223,7 @@
 # ============================================
 #            Version History
 # ============================================
+# v2.1 -- GPS & RAM Optimizations, Support Native Pager GPS
 # v2.0 -- Pager FW 2.0 Compatibility & Fixes
 # v1.6 -- GPS Management, Node Support, AirTag Detection, Fixes
 # v1.5 -- Add Nest, Smart Glasses, & Tile Detection
@@ -252,6 +259,10 @@ if [[ "$archCur" == "pager" ]] ; then
 	LOOT_DIR="/root/loot/csec/bt-bluepine"
 	jqCheck=1 # jq pre-loaded on pager
 	gpsd_enabled=$(uci get gpsd.core.enabled)
+	bl5stat=1 # bt enabled by default on pager
+	if blue5ctl status 2>&1 | grep -q "o such file or dir"; then
+		bl5stat=0
+	fi
 else
 	# AArch64/ARM64/Debian Support
 	# Files are not included with the pager payload, they can be found at: 
@@ -295,14 +306,13 @@ REPORT_FILE="$LOOT_SCAN/Report_${TIMESTAMP}.txt"
 REPORT_DETECT_FILE="$LOOT_DETECT/Report_${TIMESTAMP}.txt"
 REPORT_DETJAM_FILE="$LOOT_DETECT/Report_Jam_${TIMESTAMP}.txt"
 REPORT_PROBE_FILE="$LOOT_PROBE/Report_${TIMESTAMP}.txt"
-DATASTREAMBT_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT.txt"
-DATASTREAMBT2_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT2.txt"
-DATASTREAMBT3_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT3.txt"
-DATASTREAMBTTMP_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBTTMP.txt"
-DATASTREAMBTLETMP_FILE="$LOOT_DETECT/DataBTLETMP_${TIMESTAMP}.txt"
 SAVEDTARGETS_FILE="$LOOT_TARGETS/SavedTargets.txt"
 TARGETMAC_FILE="$LOOT_CONFIG/LastTarget.txt"
 SAVEDCONFIG_FILE="$LOOT_CONFIG/savedconfig.json"
+DATASTREAMBT_FILE="/tmp/${TIMESTAMP}_DataBT.XXXXXX"
+DATASTREAMBT2_FILE="/tmp/${TIMESTAMP}_DataBT2.XXXXXX"
+DATASTREAMBT3_FILE="/tmp/${TIMESTAMP}_DataBT3.XXXXXX"
+DATASTREAMBTTMP_FILE="/tmp/${TIMESTAMP}_DataBTTMP.XXXXXX"
 KEYCKTMP_FILE="/tmp/KeyCKTMP.XXXXXX"
 ADDRREM_FILE="/tmp/AddrRemTMP.XXXXXX"
 if [[ "$archCur" != "pager" ]] ; then
@@ -530,19 +540,23 @@ cleanup() {
 		echo 1 > "$btn_b_path" 2>/dev/null
 		rm "$KEYCKTMP_FILE" 2>/dev/null
 		rm "$ADDRREM_FILE" 2>/dev/null
+		rm "$DATASTREAMBT_FILE" 2>/dev/null
+		rm "$DATASTREAMBT2_FILE" 2>/dev/null
+		rm "$DATASTREAMBT3_FILE" 2>/dev/null
+		rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
 	else
 		# stop gps collection for other arch
 		if [[ "$gps_enabled" -eq 1 ]] ; then gps_collect_stop; fi
 		sudo rm -f "$KEYCKTMP_FILE" 2>/dev/null
 		sudo rm -f "$ADDRREM_FILE" 2>/dev/null
+		sudo rm -f "$DATASTREAMBT_FILE" 2>/dev/null
+		sudo rm -f "$DATASTREAMBT2_FILE" 2>/dev/null
+		sudo rm -f "$DATASTREAMBT3_FILE" 2>/dev/null
+		sudo rm -f "$DATASTREAMBTTMP_FILE" 2>/dev/null
 	fi
 	if [[ "$nodes_verified" -eq 1 || "$nodes_enabled" -eq 1 ]]; then
 		killall socat 2>/dev/null
 	fi
-	rm "$DATASTREAMBT_FILE" 2>/dev/null
-	rm "$DATASTREAMBT2_FILE" 2>/dev/null
-	rm "$DATASTREAMBT3_FILE" 2>/dev/null
-	rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
 	silent_action=1
 	if [[ "$jqCheck" -eq 1 ]]; then config_backup; fi
     exit 0
@@ -623,11 +637,17 @@ if [[ "$archCur" != "pager" ]] ; then
 	WAIT_FOR_BUTTON_PRESS A
 else
 	LOG cyan   "||||||| -- Bluetooth Suite -- ||||||| ^^^^^^^^^ ||"
+	if [[ "$bl5stat" -eq 0 ]] ; then
+		LOG blue "======= Pager Bluetooth Off (full speed) ========"
+	else
+		LOG blue "========== Pager Bluetooth On (slower) =========="
+	fi
 fi
 # LOG blue   "░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░"
 # LOG blue   "||||||||||||||||||||||||||||||||||||||||||||||||||"
-sleep 0.5
 
+sleep 0.5
+	
 # External Bluetooth Adapter?
 external_bt_check
 
