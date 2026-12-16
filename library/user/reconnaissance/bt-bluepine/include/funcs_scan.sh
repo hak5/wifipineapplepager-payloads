@@ -1,7 +1,7 @@
 #!/bin/bash
 # Scan Functions for BluePine
 # Author: cncartist
-# Version: 2.0
+# Version: 2.1
 # 
 # reset_bt_adapter
 # rssitxtsw_hci0
@@ -184,8 +184,10 @@ rssitxtsw_hci1() {
 reset_gpsd() {
 	# only reset for pager currently
 	if [[ "$archCur" == "pager" ]] ; then
-		/etc/init.d/gpsd reload 2>/dev/null
-		/etc/init.d/gpsd restart 2>/dev/null
+		if [[ "$gpsd_enabled" -eq 1 ]] ; then
+			/etc/init.d/gpsd reload 2>/dev/null
+			/etc/init.d/gpsd restart 2>/dev/null
+		fi
 	else
 		if command -v python3 &> /dev/null; then
 			if python3 -c "import pygnssutils, serial" &> /dev/null || python3 -m pip show pygnssutils &> /dev/null || "$PYTHONVENV_FILE" -m pip show pygnssutils &> /dev/null; then 
@@ -263,17 +265,24 @@ device_hunter() {
 		cancel_app=0
 		gpspos_last=""
 
-		rm "$DATASTREAMBT_FILE" 2>/dev/null
-		rm "$DATASTREAMBT2_FILE" 2>/dev/null
-		rm "$DATASTREAMBT3_FILE" 2>/dev/null
-		rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		if [[ "$archCur" == "pager" ]] ; then 
+			rm "$DATASTREAMBT_FILE" 2>/dev/null
+			rm "$DATASTREAMBT2_FILE" 2>/dev/null
+			rm "$DATASTREAMBT3_FILE" 2>/dev/null
+			rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		else
+			sudo rm -f "$DATASTREAMBT_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBT2_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBT3_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		fi
 		
 		TIMESTAMP=$(date +"%Y-%m-%d_%H%M%S")
 		REPORT_FILE="$LOOT_SCAN/Report_${TIMESTAMP}.txt"
-		DATASTREAMBT_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT.txt"
-		DATASTREAMBT2_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT2.txt"
-		DATASTREAMBT3_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBT3.txt"
-		DATASTREAMBTTMP_FILE="$LOOT_SCAN/${TIMESTAMP}_DataBTTMP.txt"
+		DATASTREAMBT_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT.XXXXXX)
+		DATASTREAMBT2_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT2.XXXXXX)
+		DATASTREAMBT3_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT3.XXXXXX)
+		DATASTREAMBTTMP_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBTTMP.XXXXXX)
 		KEYCKTMP_FILE=$(mktemp /tmp/KeyCKTMP.XXXXXX)
 		ADDRREM_FILE=$(mktemp /tmp/AddrRemTMP.XXXXXX)
 		
@@ -434,9 +443,15 @@ device_hunter() {
 			
 			# empty file
 			:> "$ADDRREM_FILE"
-			rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
-			rm "$DATASTREAMBT_FILE" 2>/dev/null
-			rm "$DATASTREAMBT2_FILE" 2>/dev/null
+			if [[ "$archCur" == "pager" ]] ; then 
+				rm "$DATASTREAMBT_FILE" 2>/dev/null
+				rm "$DATASTREAMBT2_FILE" 2>/dev/null
+				rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+			else
+				sudo rm -f "$DATASTREAMBT_FILE" 2>/dev/null
+				sudo rm -f "$DATASTREAMBT2_FILE" 2>/dev/null
+				sudo rm -f "$DATASTREAMBTTMP_FILE" 2>/dev/null
+			fi
 			
 			declare -A BT_RSSIS
 			# declare -A BT_NAMES
@@ -2041,18 +2056,24 @@ scan_detection() {
 	if [[ "$resp" == "$DUCKYSCRIPT_USER_CONFIRMED" ]] ; then
 		sleep 1 # give time for GPS_GET to catchup
 		
-		rm "$DATASTREAMBT_FILE" 2>/dev/null
-		rm "$DATASTREAMBT2_FILE" 2>/dev/null
-		rm "$DATASTREAMBT3_FILE" 2>/dev/null
-		rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		if [[ "$archCur" == "pager" ]] ; then 
+			rm "$DATASTREAMBT_FILE" 2>/dev/null
+			rm "$DATASTREAMBT2_FILE" 2>/dev/null
+			rm "$DATASTREAMBT3_FILE" 2>/dev/null
+			rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		else
+			sudo rm -f "$DATASTREAMBT_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBT2_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBT3_FILE" 2>/dev/null
+			sudo rm -f "$DATASTREAMBTTMP_FILE" 2>/dev/null
+		fi
 		
 		TIMESTAMP=$(date +"%Y-%m-%d_%H%M%S")
 		REPORT_DETECT_FILE="$LOOT_DETECT/Report_${TIMESTAMP}.txt"
-		DATASTREAMBT_FILE="$LOOT_DETECT/DataBT_${TIMESTAMP}.txt"
-		DATASTREAMBT2_FILE="$LOOT_DETECT/DataBT2_${TIMESTAMP}.txt"
-		DATASTREAMBT3_FILE="$LOOT_DETECT/DataBT3_${TIMESTAMP}.txt"
-		DATASTREAMBTTMP_FILE="$LOOT_DETECT/DataBTTMP_${TIMESTAMP}.txt"
-		DATASTREAMBTLETMP_FILE="$LOOT_DETECT/DataBTLETMP_${TIMESTAMP}.txt"
+		DATASTREAMBT_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT.XXXXXX)
+		DATASTREAMBT2_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT2.XXXXXX)
+		DATASTREAMBT3_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBT3.XXXXXX)
+		DATASTREAMBTTMP_FILE=$(mktemp /tmp/${TIMESTAMP}_DataBTTMP.XXXXXX)
 	
 		printf "═════════════════════════════════════════════════\n" >> "$REPORT_DETECT_FILE"
 		printf "  Bluetooth Detection Scan - Report\n" >> "$REPORT_DETECT_FILE"
@@ -2199,12 +2220,18 @@ scan_detection() {
 				LOG green "Press OK to continue..."
 				LOG " "
 				WAIT_FOR_BUTTON_PRESS A
-			fi			
-			rm "$DATASTREAMBT_FILE" 2>/dev/null
-			rm "$DATASTREAMBT2_FILE" 2>/dev/null
-			rm "$DATASTREAMBT3_FILE" 2>/dev/null
-			rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
-			rm "$DATASTREAMBTLETMP_FILE" 2>/dev/null
+			fi
+			if [[ "$archCur" == "pager" ]] ; then 
+				rm "$DATASTREAMBT_FILE" 2>/dev/null
+				rm "$DATASTREAMBT2_FILE" 2>/dev/null
+				rm "$DATASTREAMBT3_FILE" 2>/dev/null
+				rm "$DATASTREAMBTTMP_FILE" 2>/dev/null
+			else
+				sudo rm -f "$DATASTREAMBT_FILE" 2>/dev/null
+				sudo rm -f "$DATASTREAMBT2_FILE" 2>/dev/null
+				sudo rm -f "$DATASTREAMBT3_FILE" 2>/dev/null
+				sudo rm -f "$DATASTREAMBTTMP_FILE" 2>/dev/null
+			fi
 			# Confirm Scan
 			resp=$(CONFIRMATION_DIALOG "End scan(s)?")
 			if [[ "$resp" == "$DUCKYSCRIPT_USER_CONFIRMED" ]]; then
@@ -3838,7 +3865,7 @@ detect_jammers() {
 				if [[ "$loop" -gt 1 ]] ; then
 					LOG red "RESET FAILED! Trying to reset again."
 				fi
-				LOG "Trying to Stop Blueooth"
+				LOG "Trying to Stop Bluetooth"
 				service $servicebt_cur stop 2>/dev/null
 				sleep 2
 				LOG "Trying to Remove Bluetooth"
@@ -3847,7 +3874,7 @@ detect_jammers() {
 				LOG "Trying to Enable Bluetooth"
 				modprobe btusb 2>/dev/null
 				sleep 2
-				LOG "Trying to Start Blueooth"
+				LOG "Trying to Start Bluetooth"
 				service $servicebt_cur start 2>/dev/null
 				sleep 2
 				LOG "Trying to Bring up Adapters"
@@ -3931,7 +3958,18 @@ detect_jammers() {
 		fi
 	}
 	
-	resp=$(CONFIRMATION_DIALOG "Confirm Jammer Detection?")
+	if [[ "$archCur" == "pager" && "$bl5stat" -eq 1 ]] ; then
+		LOG red "======================================= NOTICE =="
+		LOG     "Bluetooth must be disabled on Pager Radios."
+		LOG     "If not disabled, many false positives will occur!"
+		LOG red "======================================= NOTICE =="
+		sleep 1
+		resp=$(CONFIRMATION_DIALOG "Bluetooth not disabled on Pager Radios, many false positives will occur.
+		
+Are you sure you want to continue with Jammer Detection?")
+	else
+		resp=$(CONFIRMATION_DIALOG "Confirm Jammer Detection?")
+	fi
 	if [[ "$resp" == "$DUCKYSCRIPT_USER_CONFIRMED" ]] ; then
 		if [[ "$scan_stealth" -eq 0 ]] ; then LED WHITE; fi
 	
@@ -3949,12 +3987,6 @@ detect_jammers() {
 		LOG blue "================================================="
 		
 		LOG "Loading..."
-		if [[ "$archCur" == "pager" ]] ; then
-			LOG red "======================================= NOTICE =="
-			LOG     "Bluetooth Recon must be disabled on Pager Radios."
-			LOG     "If not disabled, many false positives will occur!"
-			LOG red "======================================= NOTICE =="
-		fi
 
 		# check both adapters are up and online
 		hci_check_status
