@@ -1,0 +1,198 @@
+{
+  "currency": "ember_bits",
+  "items": [
+    {
+      "id": "paw_treat",
+      "name": "Paw Treat",
+      "asset": "assets/ui/food/paw_treat.png",
+      "hunger_restore": 18,
+      "rarity": "common",
+      "initial_count": 3
+    },
+    {
+      "id": "ember_fish_strip",
+      "name": "Ember Fish Strip",
+      "asset": "assets/ui/food/ember_fish_strip.png",
+      "hunger_restore": 24,
+      "rarity": "common",
+      "initial_count": 1
+    },
+    {
+      "id": "heat_berries",
+      "name": "Heat Berries",
+      "asset": "assets/ui/food/heat_berries.png",
+      "hunger_restore": 16,
+      "rarity": "common",
+      "initial_count": 2
+    },
+    {
+      "id": "ember_bowl",
+      "name": "Ember Bowl",
+      "asset": "assets/ui/food/ember_bowl.png",
+      "hunger_restore": 34,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "moon_cookie",
+      "name": "Moon Cookie",
+      "asset": "assets/ui/food/moon_cookie.png",
+      "hunger_restore": 22,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "honeycomb",
+      "name": "Glow Honeycomb",
+      "asset": "assets/ui/food/honeycomb.png",
+      "hunger_restore": 26,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "glow_mushroom",
+      "name": "Glow Mushroom",
+      "asset": "assets/ui/food/glow_mushroom.png",
+      "hunger_restore": 20,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "firefruit",
+      "name": "Firefruit",
+      "asset": "assets/ui/food/firefruit.png",
+      "hunger_restore": 28,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "ember_elixir",
+      "name": "Ember Elixir",
+      "asset": "assets/ui/food/ember_elixir.png",
+      "hunger_restore": 12,
+      "energy_restore": 18,
+      "rarity": "rare",
+      "initial_count": 0
+    },
+    {
+      "id": "water_flask",
+      "name": "Water Flask",
+      "asset": "assets/ui/food/water_flask.png",
+      "hunger_restore": 4,
+      "energy_restore": 8,
+      "rarity": "common",
+      "initial_count": 1
+    },
+    {
+      "id": "snack_sack",
+      "name": "Trail Snack Sack",
+      "asset": "assets/ui/food/snack_sack.png",
+      "hunger_restore": 30,
+      "rarity": "uncommon",
+      "initial_count": 0
+    },
+    {
+      "id": "fish_treat",
+      "name": "Fish Treat",
+      "asset": "assets/ui/food/fish_treat.png",
+      "hunger_restore": 24,
+      "rarity": "common",
+      "initial_count": 0
+    },
+    {
+      "id": "golden_paw_cookie",
+      "name": "Golden Paw Cookie",
+      "asset": "assets/ui/food/golden_paw_cookie.png",
+      "hunger_restore": 40,
+      "bond_restore": 5,
+      "rarity": "rare",
+      "initial_count": 0
+    },
+    {
+      "id": "comet_berries",
+      "name": "Comet Berries",
+      "asset": "assets/ui/food/comet_berries.png",
+      "hunger_restore": 26,
+      "energy_restore": 8,
+      "rarity": "rare",
+      "initial_count": 0
+    },
+    {
+      "id": "charcoal_kibble",
+      "name": "Charcoal Kibble",
+      "asset": "assets/ui/food/charcoal_kibble.png",
+      "hunger_restore": 20,
+      "rarity": "common",
+      "initial_count": 0
+    },
+    {
+      "id": "levelup_feast",
+      "name": "Level-Up Feast",
+      "asset": "assets/ui/food/levelup_feast.png",
+      "hunger_restore": 50,
+      "bond_restore": 8,
+      "rarity": "legendary",
+      "initial_count": 0
+    },
+    {
+      "id": "ember_berry",
+      "name": "Ember Berry",
+      "asset": "assets/food/ember_berry.png",
+      "hunger_restore": 18,
+      "energy_restore": 3,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A warm berry that pops with gentle heat."
+    },
+    {
+      "id": "char_fish",
+      "name": "Char Fish",
+      "asset": "assets/food/char_fish.png",
+      "hunger_restore": 24,
+      "energy_restore": 3,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A smoky grilled fish, Ember's favourite."
+    },
+    {
+      "id": "fireleaf",
+      "name": "Fireleaf",
+      "asset": "assets/food/fireleaf.png",
+      "hunger_restore": 14,
+      "energy_restore": 4,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A crisp leaf that keeps an inner flame going."
+    },
+    {
+      "id": "warm_water",
+      "name": "Warm Water",
+      "asset": "assets/food/warm_water.png",
+      "hunger_restore": 4,
+      "energy_restore": 10,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A soothing flask of warm spring water."
+    },
+    {
+      "id": "warm_cricket",
+      "name": "Warm Cricket",
+      "asset": "assets/food/warm_cricket.png",
+      "hunger_restore": 22,
+      "energy_restore": 3,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A toasted cricket that Flicker pounces on eagerly."
+    },
+    {
+      "id": "water_drop",
+      "name": "Water Drop",
+      "asset": "assets/food/water_drop.png",
+      "hunger_restore": 4,
+      "energy_restore": 9,
+      "rarity": "common",
+      "initial_count": 0,
+      "description": "A cool droplet for a hot little spider."
+    }
+  ]
+}

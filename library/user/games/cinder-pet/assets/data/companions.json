@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "default_companion": "cinder",
+  "companions": {
+    "cinder": {
+      "name": "Cinder",
+      "species": "charcoal ember-fox",
+      "kind": "fox-cat",
+      "starter_stage": "fox",
+      "stages": [
+        {
+          "id": "fox",
+          "label": "Cinder",
+          "min_level": 1,
+          "lore": "A warm charcoal ember-fox who curls by the Pager's glow.",
+          "perk": "",
+          "perk_label": "",
+          "badge": "",
+          "background": ""
+        }
+      ]
+    },
+    "ember": {
+      "name": "Ember",
+      "species": "ember spirit salamander",
+      "kind": "salamander",
+      "starter_stage": "kindling",
+      "stages": [
+        {
+          "id": "kindling",
+          "label": "Kindling",
+          "min_level": 1,
+          "lore": "A soot-dark hatchling with a coal-bright belly and a tail flame that never quite sits still.",
+          "perk": "kindle_bond",
+          "perk_label": "Warm Start: +2 bond from feeding",
+          "badge": "",
+          "background": "kindling"
+        },
+        {
+          "id": "ember",
+          "label": "Ember",
+          "min_level": 5,
+          "lore": "Flame-crested and bright-eyed, Ember has learned to carry a steady inner fire without burning out.",
+          "perk": "stoked_xp",
+          "perk_label": "Stoked: +10% training XP",
+          "badge": "scarf",
+          "background": "ember",
+          "goal_id": "evolve_ember"
+        },
+        {
+          "id": "solflare",
+          "label": "Solflare",
+          "min_level": 15,
+          "lore": "A radiant solar drake wreathed in living flame. Its crest glows gold when it is truly happy.",
+          "perk": "solar_flare",
+          "perk_label": "Solar Flare: golden stage + flare berry on every hunt capture",
+          "badge": "flame_crown",
+          "background": "solflare",
+          "goal_id": "evolve_solflare"
+        }
+      ],
+      "evolution_treats": {
+        "kindling->ember": {
+          "ember_berry": 3,
+          "fireleaf": 2
+        },
+        "ember->solflare": {
+          "char_fish": 2,
+          "warm_water": 2,
+          "moon_cookie": 1
+        }
+      },
+      "thresholds": {
+        "ember": 5,
+        "solflare": 15
+      },
+      "starting_food": {
+        "ember_berry": 3,
+        "char_fish": 1,
+        "fireleaf": 2,
+        "warm_water": 1
+      },
+      "relics": {
+        "scarf": {
+          "name": "Ember Scarf",
+          "icon": "ember/icons/scarf.png",
+          "lore": "A woven ember scarf earned by evolving into Ember."
+        },
+        "flame_crown": {
+          "name": "Flame Crown",
+          "icon": "ember/icons/flame_crown.png",
+          "lore": "A living crown of solar flame earned at Solflare."
+        }
+      }
+    },
+    "flicker": {
+      "name": "Flicker",
+      "species": "fire jumping spider",
+      "kind": "spider",
+      "starter_stage": "sparklet",
+      "stages": [
+        {
+          "id": "sparklet",
+          "label": "Sparklet",
+          "min_level": 1,
+          "lore": "A tiny soot-dark spider with bright bronze eyes and a single flickering flame crest.",
+          "perk": "skitter_bond",
+          "perk_label": "Skitter: +2 bond from playing",
+          "badge": "",
+          "background": "sparklet"
+        },
+        {
+          "id": "firejumper",
+          "label": "Fire Jumper",
+          "min_level": 5,
+          "lore": "Flicker's flame crest has bloomed into a crown of fire and those legs are built to leap.",
+          "perk": "pounce_xp",
+          "perk_label": "Pounce: +10% training XP",
+          "badge": "silk_scarf",
+          "goal_id": "evolve_firejumper",
+          "background": "firejumper"
+        },
+        {
+          "id": "sunweaver",
+          "label": "Sunweaver",
+          "min_level": 15,
+          "lore": "A radiant weaver of sunlit silk whose ember-lit back glows like a tiny sunrise.",
+          "perk": "sun_silk",
+          "perk_label": "Sun Silk: golden stage + silk cricket treat on every hunt capture",
+          "badge": "ember_crown",
+          "goal_id": "evolve_sunweaver",
+          "background": "sunweaver"
+        }
+      ],
+      "evolution_treats": {
+        "sparklet->firejumper": {
+          "warm_cricket": 3,
+          "ember_berry": 2
+        },
+        "firejumper->sunweaver": {
+          "fireleaf": 2,
+          "water_drop": 2,
+          "moon_cookie": 1
+        }
+      },
+      "thresholds": {
+        "firejumper": 5,
+        "sunweaver": 15
+      },
+      "starting_food": {
+        "ember_berry": 2,
+        "warm_cricket": 2,
+        "fireleaf": 2,
+        "water_drop": 1
+      },
+      "relics": {
+        "silk_scarf": {
+          "name": "Silk Scarf",
+          "icon": "flicker/icons/silk_scarf.png",
+          "lore": "A woven sun-silk scarf earned by evolving into Fire Jumper."
+        },
+        "ember_crown": {
+          "name": "Ember Crown",
+          "icon": "flicker/icons/ember_crown.png",
+          "lore": "A crown of living embers earned at Sunweaver."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "Cinder",
+  "description": "Animated charcoal ember-fox companion with care, timed training, goals, journal, rare moments, food, and progression assets",
+  "version": "1.3.0",
+  "canvas": { "width": 320, "height": 320, "format": "PNG RGBA", "background": "transparent" },
+  "display_target": { "device": "M5Stack CardputerZero", "width": 320, "height": 170 },
+  "animations": {
+    "idle": { "file": "assets/strips/idle_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 360, "loop": true, "row": "gentle breathing and blinks" },
+    "happy": { "file": "assets/strips/happy_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 180, "loop": true, "row": "bounce and tail wag" },
+    "curious": { "file": "assets/strips/curious_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 300, "loop": true, "row": "head tilt and sniff" },
+    "alert": { "file": "assets/strips/alert_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 220, "loop": true, "row": "ears up and ember brightens" },
+    "hungry": { "file": "assets/strips/hungry_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 420, "loop": true, "row": "hopeful look and droop" },
+    "sleepy": { "file": "assets/strips/sleepy_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 620, "loop": true, "row": "slow blink, yawn, curl, sleep" },
+    "lonely": { "file": "assets/strips/lonely_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 480, "loop": true, "row": "drooped ears and downcast expression" },
+    "affectionate": { "file": "assets/strips/affectionate_4x320.png", "frames": 4, "frame_size": [320, 320], "frame_ms": 240, "loop": true, "row": "lean, paw lift, nuzzle, tail wag" }
+  },
+  "frame_naming": "assets/frames/<mood>_<index 00-03>.png",
+  "action_animations": {
+    "feeding": {"file":"assets/animations/feeding_strip.png","frames":4,"frame_size":[320,320],"frame_ms":210,"loop":false,"description":"offer treat, chew, swallow, satisfied"},
+    "training": {"file":"assets/animations/training_strip.png","frames":4,"frame_size":[320,320],"frame_ms":180,"loop":false,"description":"ready stance, paw strike, pivot, recovery"},
+    "training_target": {"file":"assets/animations/training_target_strip.png","frames":4,"frame_size":[320,320],"frame_ms":190,"loop":false,"description":"practice against floating target drone"},
+    "level_up": {"file":"assets/animations/level_up_strip.png","frames":4,"frame_size":[320,320],"frame_ms":260,"loop":false,"description":"level-up aura, sparks, celebration, settle"},
+    "drone_idle": {"file":"assets/animations/drone_idle_strip.png","frames":4,"frame_size":[320,320],"frame_ms":340,"loop":true},
+    "drone_hit": {"file":"assets/animations/drone_hit_strip.png","frames":4,"frame_size":[320,320],"frame_ms":180,"loop":false},
+    "drone_spar": {"file":"assets/animations/drone_spar_strip.png","frames":4,"frame_size":[320,320],"frame_ms":260,"loop":true},
+    "drone_reboot": {"file":"assets/animations/drone_reboot_strip.png","frames":4,"frame_size":[320,320],"frame_ms":240,"loop":false}
+  },
+  "training_outcomes": {
+    "miss": {"file":"assets/animations/miss_strip.png","frames":4,"frame_size":[320,320],"frame_ms":210,"loop":false},
+    "exhausted": {"file":"assets/animations/exhausted_strip.png","frames":4,"frame_size":[320,320],"frame_ms":520,"loop":false},
+    "victory": {"file":"assets/animations/victory_strip.png","frames":4,"frame_size":[320,320],"frame_ms":210,"loop":false},
+    "recovery": {"file":"assets/animations/recovery_strip.png","frames":4,"frame_size":[320,320],"frame_ms":320,"loop":false},
+    "dodge": {"file":"assets/animations/dodge_strip.png","frames":4,"frame_size":[320,320],"frame_ms":190,"loop":false,"description":"Cinder sidesteps a practice drone"}
+  },
+  "rare_idle_moments": {
+    "rare_tail": {"file":"assets/animations/rare_tail_strip.png","frames":4,"frame_size":[320,320],"frame_ms":240,"loop":false},
+    "rare_sneeze": {"file":"assets/animations/rare_sneeze_strip.png","frames":4,"frame_size":[320,320],"frame_ms":260,"loop":false},
+    "rare_play": {"file":"assets/animations/rare_play_strip.png","frames":4,"frame_size":[320,320],"frame_ms":210,"loop":false}
+  },
+  "cinder_event_reactions": {
+    "task_complete":"assets/animations/task_complete_strip.png",
+    "new_alert":"assets/animations/alert_reaction_strip.png",
+    "task_failed":"assets/animations/task_failed_strip.png",
+    "discovery":"assets/animations/discovery_strip.png",
+    "router":"runtime/cinder_event_hooks.py",
+    "event_map":"runtime/cinder_event_hooks.json"
+  },
+  "pet_cosmetics": {
+    "scarf":"assets/cosmetics/scarf_strip.png",
+    "goggles":"assets/cosmetics/goggles_strip.png",
+    "crown":"assets/cosmetics/crown_strip.png",
+    "headset":"assets/cosmetics/headset_strip.png",
+    "unlock_schedule":"runtime/unlocks.json"
+  },
+  "icons": {"directory":"assets/ui/icons","frame_size":[128,128],"names":["sleep","feed","train","cinder","inventory","bond","xp","level_up","food_kibble","food_fish","food_berries","food_water","training_dummy","training_glove","medal","settings"]},
+  "food_catalog":"runtime/food_catalog.json",
+  "food_assets":{"directory":"assets/ui/food","frame_size":[128,128],"count":16},
+  "training_target":{"idle":"assets/training/drone_idle/","hit":"assets/training/drone_hit/","spar":"assets/training/drone_spar/","reboot":"assets/training/drone_reboot/","drone_hit_points":3},
+  "drone_skins":{"ember":"assets/training/skins/ember/","verdant":"assets/training/skins/verdant/","frost":"assets/training/skins/frost/","nova":"assets/training/skins/nova/"},
+  "progression":"runtime/progression.json",
+  "companion_features":"runtime/companion_features.json",
+  "settings":"runtime/settings.json",
+  "sound_effects":{"format":"WAV PCM 16-bit mono 22050 Hz","optional":true,"files":["assets/audio/feed.wav","assets/audio/train.wav","assets/audio/level_up.wav","assets/audio/alert.wav","assets/audio/nap.wav"]},
+  "small_screen_exports":"runtime/small_screen_assets.json",
+  "alpha": "straight RGBA",
+  "input_actions": { "feed": "F/A/J by preset", "train": "T/S/K by preset", "nap": "Z/D/L by preset", "strike": "Space", "dodge": "D" },
+  "moods": ["idle", "happy", "curious", "alert", "hungry", "sleepy", "lonely", "affectionate"]
+}
