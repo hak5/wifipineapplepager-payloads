@@ -1,7 +1,7 @@
 #!/bin/bash
 # Main Functions for BluePine
 # Author: cncartist
-# Version: 2.0
+# Version: 2.1
 # 
 # update_bluetooth_status
 # update_bluetooth_name
@@ -2707,8 +2707,7 @@ gpsd_switch() {
 			sleep 1
 			if /etc/init.d/gpsd status 2>/dev/null | grep -q "tive with no inst"; then 
 				LOG red "=== WARNING === GPSd Not Working! === WARNING ==="
-				LOG "Pager GPS is 'native', needs to be 'GPSd'"
-				LOG "'native' support for this app is TBD"
+				LOG "Pager GPS might be 'native', switch to 'GPSd'?"
 				LOG cyan "Please Check Pager GPS Configuration"
 			fi
 		fi
@@ -2925,11 +2924,6 @@ gps_verify() {
 						LOG "GPS Last Pos.: $gps_formatted"
 					fi
 				fi
-			# else
-				# if [[ "$cur_gpsrec" == "No" && "$archCur" == "pager" ]] ; then
-					# LOG cyan "Please verify Pager GPS is set to 'GPSd'"
-					# LOG cyan "'native' support for this app is TBD"
-				# fi
 			fi
 		fi
 	fi
@@ -2946,12 +2940,17 @@ gps_deviceselect() {
 	
 	if [[ "$archCur" == "pager" ]] ; then
 		cur_gpsdevice=$(uci get gpsd.core.device)
+		LOG blue "======================================= NOTICE =="
+		LOG 	 "Device selection is only for 'GPSd' configuration"
+		LOG blue "======================================= NOTICE =="
+		LOG "Press OK to continue..."
+		LOG " "
+		WAIT_FOR_BUTTON_PRESS A
 	else
 		cur_gpsdevice="$gps_selport"
 	fi
 	
 	LOG cyan "Current GPS Device: '${cur_gpsdevice}'"
-	
 		
 	if declare -p interfaces 2>/dev/null | grep -E -q "declare -[aA]"; then unset interfaces; fi # clear array
 	# 1. Check persistent USB/Serial mappings (Highly reliable for USB dongles)
@@ -3082,9 +3081,15 @@ gps_deviceselect() {
 # gps baudselect
 gps_baudselect() {
 	local cur_gpsbaud=""
-	
+	# orig baud 4800
 	if [[ "$archCur" == "pager" ]] ; then
 		cur_gpsbaud=$(uci get gpsd.core.speed)
+		LOG blue "======================================= NOTICE =="
+		LOG 	 "Baud selection is only for 'GPSd' configuration"
+		LOG blue "======================================= NOTICE =="
+		LOG "Press OK to continue..."
+		LOG " "
+		WAIT_FOR_BUTTON_PRESS A
 	else
 		cur_gpsbaud="$gps_selbaud"
 	fi
