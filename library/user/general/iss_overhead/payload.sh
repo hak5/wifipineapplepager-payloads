@@ -1,13 +1,13 @@
 #!/bin/bash
 # Title: ISS Overhead
 # Author: Dolev Taler
-# Description: Pages you a few minutes before the International Space Station flies over, and tells you where to look. Orbits are computed on the Pager itself, so it keeps working offline.
+# Description: ISS pass alerts with an on-device SGP4 propagator (pure awk). Pages you before each pass with rise, peak and set bearings. Works offline once a TLE is cached.
 # Version: 1.0
 # Category: general
 #
-# Requirements: none beyond the stock firmware (bash, awk, curl, date).
-# Needs: a correct clock (NTP or GPS), your position, and orbit data ("TLE") that is
-# downloaded once when the Pager is online and then cached. See README.md.
+# Deps: stock firmware only (bash, BusyBox awk, curl, date).
+# Needs a sane clock (NTP or GPS), an observer position and a TLE. The TLE is fetched once
+# while online and cached in loot. See README.md.
 
 # ---- Options -------------------------------------------------------------------
 LATITUDE=""            # decimal degrees, north positive (e.g. 40.7128). Empty: saved value, GPS, or ask
@@ -104,7 +104,7 @@ tle_age_days() {
 	echo $(( ( $(now) - e ) / 86400 ))
 }
 
-# download and validate; the cached copy is only replaced by a set that checks out
+# fetch + validate. The cache is only replaced by a set that parses and has the right NORAD id
 update_tle() {
 	local tmp=$LOOT/iss.tle.new res
 	if ! curl -fsS -m 20 "$TLE_URL" -o "$tmp" 2>/dev/null; then
@@ -155,7 +155,7 @@ compute_passes() {
 }
 
 pass_label() { # PASS aos tmax los maxel az_aos az_max az_los visible
-	# at most 23 characters, which is what a list row on the Pager shows: "Thu 19:42*67deg WNW-ESE"
+	# list rows truncate at 23 chars on the Pager: "Thu 19:42*67deg WNW-ESE"
 	local star=" "
 	[ "$9" = "1" ] && star="*"
 	echo "$(clock_time "$2")$star${5%.*}deg $(compass "$6")-$(compass "$8")"
@@ -173,14 +173,12 @@ pass_detail() {
 		"$(clock_secs "$4")" "$(compass "$8")" $(( ($4 - $2) / 60 )) $(( ($4 - $2) % 60 )) "$see"
 }
 
-# ERROR_DIALOG and ALERT do not wait for a button, and a menu drawn afterwards covers them. So a
-# message that is followed by more screens is a PROMPT; ERROR_DIALOG is kept for errors that end
-# the payload.
-# Stopping. The Pager stops a payload by sending INT to its process group and killing it about a
-# second later. bash runs a trap only when the command in the foreground has ended, and "timeout"
-# puts its command in a group of its own that the INT never reaches. So anything slow runs in the
-# background and is waited for (a trap interrupts "wait" at once), and the trap ends what is
-# still running and closes an open spinner, which would otherwise stay on the screen.
+# UI quirks (fw 2.1.0): ERROR_DIALOG and ALERT don't block, and the next menu paints over them.
+# Anything followed by another screen is a PROMPT; ERROR_DIALOG only right before exit.
+# Stop handling: the launcher SIGINTs the payload's process group and SIGKILLs it ~1 s later.
+# bash defers a trap until the foreground child returns, and timeout(1) runs in its own pgrp,
+# so the INT never reaches it. Slow commands therefore run in the background under `wait`
+# (interruptible), and the trap reaps the jobs and closes the spinner, which otherwise stays up.
 SPIN=""
 spin() { SPIN=$(START_SPINNER "$1"); }
 unspin() { [ -n "$SPIN" ] && STOP_SPINNER "$SPIN" > /dev/null 2>&1; SPIN=""; }
@@ -239,8 +237,7 @@ where_now() {
 
 armed() { [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
 
-# Sleeps run in the background and are waited for, so a disarm (SIGTERM) takes effect at once
-# instead of after the current sleep.
+# sleep in the background + wait, so SIGTERM (disarm) lands at once, not after the sleep
 nap() { sleep "$1" & NAP_PID=$!; wait "$NAP_PID"; }
 
 sleep_until() { # wake up at least once a minute so a clock change cannot strand us
