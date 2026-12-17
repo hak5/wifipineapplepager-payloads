@@ -1,0 +1,134 @@
+{
+  "personality": {
+    "curious": {
+      "curiosity_decay_multiplier": 0.65,
+      "rare_moment_interval_seconds": [
+        24,
+        44
+      ],
+      "description": "Curiosity fades more slowly and rare moments happen more often."
+    },
+    "bold": {
+      "training_window_bonus_seconds": 0.12,
+      "training_xp_bonus": 2,
+      "description": "Cinder is braver in drills and earns a small practice bonus."
+    },
+    "mellow": {
+      "hunger_and_bond_decay_multiplier": 0.75,
+      "description": "Hunger and bond fade more slowly."
+    }
+  },
+  "visual_personalization": {
+    "ember_glow": [
+      "low",
+      "standard",
+      "high"
+    ],
+    "pet_cosmetics": "runtime/unlocks.json",
+    "drone_skins": [
+      "ember",
+      "verdant",
+      "frost",
+      "nova"
+    ]
+  },
+  "keyboard_presets": {
+    "ftz": {
+      "feed": "F",
+      "train": "T",
+      "nap": "Z"
+    },
+    "asd": {
+      "feed": "A",
+      "train": "S",
+      "nap": "D"
+    },
+    "jkl": {
+      "feed": "J",
+      "train": "K",
+      "nap": "L"
+    },
+    "strike": "Space",
+    "dodge": "D"
+  },
+  "goals": [
+    {
+      "id": "hits",
+      "name": "Training rhythm",
+      "target": 5,
+      "reward": {
+        "ember": 10,
+        "paw_treat": 1
+      },
+      "expires": false
+    },
+    {
+      "id": "feeds",
+      "name": "Care routine",
+      "target": 3,
+      "reward": {
+        "ember": 10,
+        "paw_treat": 1
+      },
+      "expires": false
+    },
+    {
+      "id": "wins",
+      "name": "First round",
+      "target": 1,
+      "reward": {
+        "ember": 10,
+        "paw_treat": 1
+      },
+      "expires": false
+    },
+    {
+      "id": "evolve_ember",
+      "name": "Evolve to Ember",
+      "target": 1,
+      "reward": {
+        "ember": 20,
+        "ember_berry": 2
+      },
+      "expires": false
+    },
+    {
+      "id": "evolve_solflare",
+      "name": "Reach Solflare",
+      "target": 1,
+      "reward": {
+        "ember": 35,
+        "char_fish": 2,
+        "moon_cookie": 1
+      },
+      "expires": false
+    },
+    {
+      "id": "evolve_firejumper",
+      "name": "Evolve to Fire Jumper",
+      "target": 1,
+      "reward": {
+        "ember": 20,
+        "warm_cricket": 2
+      },
+      "expires": false
+    },
+    {
+      "id": "evolve_sunweaver",
+      "name": "Reach Sunweaver",
+      "target": 1,
+      "reward": {
+        "ember": 35,
+        "water_drop": 2,
+        "moon_cookie": 1
+      },
+      "expires": false
+    }
+  ],
+  "journal": {
+    "storage": "local-only",
+    "max_entries": 10,
+    "stores_task_content": false,
+    "stores_target_details": false
+  }
+}

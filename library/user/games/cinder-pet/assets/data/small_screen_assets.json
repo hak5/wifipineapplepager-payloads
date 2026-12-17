@@ -1,0 +1,10 @@
+{
+  "target_display": [320, 170],
+  "formats": {
+    "animation_frames": {"root":"assets/optimized/64/", "canvas_px":[64,64], "rgba_png":true},
+    "menu_icons": {"root":"assets/optimized/32/ui/icons/", "canvas_px":[32,32], "rgba_png":true},
+    "food_icons": {"root":"assets/optimized/32/ui/food/", "canvas_px":[32,32], "rgba_png":true}
+  },
+  "usage": "Use 32px icons in action menus and 64px animation frames on the 320x170 display. Original 320px and 256px frames remain in their normal asset folders for higher-resolution previews or firmware renderers that prefer downscaling at runtime.",
+  "pixel_format_note": "PNG exports preserve alpha. Convert to the specific firmware renderer's RGB565/byte order in its build step rather than assuming a platform-specific byte order here."
+}

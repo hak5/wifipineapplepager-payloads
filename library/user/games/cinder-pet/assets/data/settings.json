@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "sound_enabled": false,
+  "reduce_motion": false,
+  "high_contrast": false,
+  "event_reactions_enabled": true,
+  "care_reminders_enabled": false,
+  "offline_progress_enabled": true,
+  "offline_time_cap_seconds": 28800,
+  "offline_rate_multiplier": 0.2,
+  "care_reminder_cooldown_seconds": 1800,
+  "personality": "curious",
+  "glow": "standard",
+  "key_preset": "ftz"
+}

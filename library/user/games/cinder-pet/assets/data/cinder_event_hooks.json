@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "local_only": true,
+  "enabled_by_default": true,
+  "events": {
+    "task_complete": {"animation":"task_complete","sound":"assets/audio/level_up.wav","message":"Cinder task complete."},
+    "new_alert": {"animation":"alert_reaction","sound":"assets/audio/alert.wav","message":"A new Cinder alert arrived."},
+    "task_failed": {"animation":"task_failed","sound":"assets/audio/alert.wav","message":"That task did not complete. Try again when ready."},
+    "discovery": {"animation":"discovery","sound":"assets/audio/feed.wav","message":"New activity discovered."}
+  },
+  "integration": "Call the local event router only after Cinder emits a matching UI event. Do not send pet data or event contents over the network. Respect event_reactions_enabled and sound_enabled settings."
+}

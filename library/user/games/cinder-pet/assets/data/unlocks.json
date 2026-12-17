@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "rewards": [
+    {"level":2,"type":"pet_cosmetic","id":"scarf","name":"Ember Scarf","asset":"assets/cosmetics/scarf_strip.png"},
+    {"level":3,"type":"food","id":"ember_bowl","count":1,"name":"Ember Bowl"},
+    {"level":4,"type":"drone_skin","id":"verdant","name":"Verdant Practice Drone","asset":"assets/training/skins/verdant/verdant_00.png"},
+    {"level":5,"type":"pet_cosmetic","id":"goggles","name":"Brass Goggles","asset":"assets/cosmetics/goggles_strip.png"},
+    {"level":6,"type":"food","id":"moon_cookie","count":2,"name":"Moon Cookies"},
+    {"level":8,"type":"pet_cosmetic","id":"crown","name":"Ember Crown","asset":"assets/cosmetics/crown_strip.png"},
+    {"level":10,"type":"drone_skin","id":"frost","name":"Frost Practice Drone","asset":"assets/training/skins/frost/frost_00.png"},
+    {"level":12,"type":"food","id":"ember_elixir","count":1,"name":"Ember Elixir"},
+    {"level":15,"type":"pet_cosmetic","id":"headset","name":"Field Headset","asset":"assets/cosmetics/headset_strip.png"},
+    {"level":18,"type":"drone_skin","id":"nova","name":"Nova Practice Drone","asset":"assets/training/skins/nova/nova_00.png"},
+    {"level":20,"type":"badge","id":"ember_master","name":"Ember Master Medal","asset":"assets/ui/icons/medal.png"},
+    {"level":25,"type":"food","id":"levelup_feast","count":1,"name":"Level-Up Feast"}
+  ],
+  "drone_difficulty": {"base_hits":3,"add_one_hit_every_levels":8,"max_hits":6},
+  "milestone_rewards": [
+    {"training_wins":1,"type":"badge","id":"first_round","name":"First Round Medal","asset":"assets/ui/icons/medal.png"}
+  ]
+}

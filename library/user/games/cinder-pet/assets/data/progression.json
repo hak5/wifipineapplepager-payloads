@@ -1,0 +1,13 @@
+{
+  "max_level": 50,
+  "xp_to_next": "50 + 25 * current_level",
+  "training": {"xp": 18, "round_bonus_xp": 12, "hunger_cost": 4, "energy_cost": 14, "bond_gain": 2, "base_hits_per_round": 3, "max_hits_per_round": 6, "miss_animation": "assets/animations/miss_strip.png", "exhausted_animation": "assets/animations/exhausted_strip.png", "win_animation": "assets/animations/victory_strip.png"},
+  "level_rewards": {"max_energy_gain": 2, "max_bond_gain": 1, "ember_bits": 5},
+  "offline_progress": {"max_elapsed_seconds": 28800, "rate_multiplier": 0.2, "no_death_or_permanent_loss": true},
+  "level_up_animation": "assets/animations/level_up_strip.png",
+  "xp_icon": "assets/ui/icons/xp.png",
+  "level_icon": "assets/ui/icons/level_up.png",
+  "training_opponent": "assets/training/drone_idle/drone_idle_00.png",
+  "drone_skin_levels": {"ember":1,"verdant":4,"frost":10,"nova":18},
+  "save_fields": ["level", "xp", "hunger", "energy", "bond", "curiosity", "ember_bits", "food_inventory", "training_wins"]
+}
