@@ -1,0 +1,14 @@
+{
+  "ble": { "enabled": true },
+  "location": { "gps": true },
+  "detection": {
+    "min_places": 3,
+    "min_span_minutes": 10,
+    "cooldown_minutes": 30,
+    "alert_randomized": true
+  },
+  "alerts": { "vibrate": true },
+  "api": { "port": 8765, "idle_minutes": 15, "direct": false, "direct_port": 8766,
+           "direct_address": "172.16.52.1", "direct_interfaces": [] },
+  "retention": { "days": 7 }
+}
